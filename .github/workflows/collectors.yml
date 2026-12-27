@@ -6,6 +6,11 @@ on:
     paths-ignore: ['native/collector.json']
   pull_request:
     paths-ignore: ['docs/**', 'images/**', '**.md']
+  workflow_call:
+    inputs:
+      cross_arm:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       cross_arm:

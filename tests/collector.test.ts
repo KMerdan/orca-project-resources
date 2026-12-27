@@ -53,7 +53,7 @@ test('download pins the host and asset, bounds redirects and refuses partial or 
   })
   assert.deepEqual(data,sample)
   assert.deepEqual(requests,[
-    'https://github.com/KMerdan/orca-project-resources/releases/download/collector-'+source+'/project-resources-probe-darwin-arm64',
+    'https://github.com/KMerdan/orca-project-resources/releases/download/v0.8.0/project-resources-probe-darwin-arm64',
     'https://release-assets.githubusercontent.com/example'])
   for(const url of ['http://github.com/path','https://evil.invalid','https://github.com:8080/',
     'https://github.com.evil.invalid','https://name@github.com/']) {
@@ -64,6 +64,24 @@ test('download pins the host and asset, bounds redirects and refuses partial or 
   for(const make of [()=>Response.redirect('https://github.com/loop'),()=>new Response('',{status:404}),
     ()=>new Response(sample,{headers:{'content-length':'100'}}),()=>new Response('short'),()=>new Response('oversize')])
     await assert.rejects(download(release,signal,async()=>make()))
+})
+
+test('a plugin update uses the pinned version and never resolves latest or a commit tag',async()=>{
+  const bytes=Buffer.alloc(128)
+  const index={...record(bytes),version:'1.20.3',targets:{'darwin-x64':asset(bytes)}}
+  const r=selectRelease(index,'darwin-x64')
+  const urls:string[]=[]
+  await download(r,signal,async url=>{
+    urls.push(String(url))
+    return new Response(bytes)
+  })
+  for (const version of ['latest','0.8.0-rc.1','0.8.0/other','../1.0.0']) {
+    await assert.rejects(download({...r,version},signal,async url=>{
+      urls.push(String(url))
+      return new Response(bytes)
+    }),/integrity/)
+  }
+  assert.deepEqual(urls,['https://github.com/KMerdan/orca-project-resources/releases/download/v1.20.3/project-resources-probe-darwin-x64'])
 })
 
 test('first use coalesces downloads, checks the actual executable and reuses it offline',()=>temporary(async(home,dir)=>{

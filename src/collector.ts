@@ -18,7 +18,7 @@ const cpus={'darwin-arm64':0x0100000c,'darwin-x64':0x01000007}
 export type Target=keyof typeof cpus
 type Asset={size:number;sha256:string}
 type Index={version:string;source:string;targets:Record<Target,Asset>}
-export type Release=Asset & {target:Target;source:string}
+export type Release=Asset & {target:Target;source:string;version:string}
 export type Problem='preview'|'unsupported'|'integrity'|'installing'|'offline'
 export class CollectorError extends Error {
   readonly problem:Problem
@@ -51,6 +51,7 @@ export function hostTarget():Target {
 
 function valid(r:Release) {
   return Object.hasOwn(cpus,r.target) &&
+    typeof r.version==='string' && /^\d+\.\d+\.\d+$/.test(r.version) &&
     typeof r.source==='string' && /^[a-f0-9]{40}$/.test(r.source) &&
     typeof r.sha256==='string' && /^[a-f0-9]{64}$/.test(r.sha256) &&
     Number.isSafeInteger(r.size) && r.size>=32 && r.size<=limit
@@ -60,9 +61,8 @@ export function selectRelease(value:unknown,target:Target):Release {
   if (value===null) throw new CollectorError('preview')
   const index=value as Index
   const asset=index?.targets?.[target]
-  if (!asset || typeof index.version!=='string' || !/^\d+\.\d+\.\d+$/.test(index.version))
-    throw new CollectorError('integrity')
-  const r={target,source:index.source,size:asset.size,sha256:asset.sha256}
+  if (!asset) throw new CollectorError('integrity')
+  const r={target,source:index.source,version:index.version,size:asset.size,sha256:asset.sha256}
   if (!valid(r)) throw new CollectorError('integrity')
   return r
 }
@@ -94,7 +94,7 @@ async function checkSignature(path:string) {
 
 export async function download(r:Release,signal:AbortSignal,request:typeof fetch=fetch) {
   if (!valid(r)) throw new CollectorError('integrity')
-  let url=new URL('https://github.com/KMerdan/orca-project-resources/releases/download/collector-'+r.source+
+  let url=new URL('https://github.com/KMerdan/orca-project-resources/releases/download/v'+r.version+
     '/project-resources-probe-'+r.target)
   for (let hop=0;hop<4;hop++) {
     if (url.protocol!=='https:' || url.port || url.username || url.password || !hosts.has(url.hostname))

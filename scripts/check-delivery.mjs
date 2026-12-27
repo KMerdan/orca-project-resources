@@ -37,7 +37,7 @@ if (mode!=='first' && mode!=='offline') {
       const binary=readFileSync('bin/probe')
       const target='darwin-'+process.arch
       writeFileSync(join(root,'fixture'),binary)
-      writeFileSync(record,JSON.stringify({version:'0.8.0',source:'a'.repeat(40),
+      writeFileSync(record,JSON.stringify({version:JSON.parse(readFileSync('orca-plugin.json')).version,source:'a'.repeat(40),
         targets:{[target]:{size:binary.length,sha256:sum(binary)}}}))
     } else cpSync(mode||'native/collector.json',record)
     for (const phase of ['first','offline']) {
@@ -56,7 +56,9 @@ if (mode!=='first' && mode!=='offline') {
   const modulePath=file=>pathToFileURL(join(process.cwd(),'src',file)).href
   const {hostTarget,selectRelease}=await import(modulePath('collector.ts'))
   const r=selectRelease(index,hostTarget())
-  const url='https://github.com/KMerdan/orca-project-resources/releases/download/collector-'+r.source+
+  const {version,main:entry}=JSON.parse(readFileSync('orca-plugin.json'))
+  assert.equal(r.version,version)
+  const url='https://github.com/KMerdan/orca-project-resources/releases/download/v'+version+
     '/project-resources-probe-'+r.target
   const requests=[],fetchFromNetwork=globalThis.fetch
   globalThis.fetch=async(input,init)=>{
@@ -66,7 +68,6 @@ if (mode!=='first' && mode!=='offline') {
     if (process.argv[3]==='fixture') return new Response(readFileSync(join(home,'fixture')))
     return fetchFromNetwork(input,init)
   }
-  const entry=JSON.parse(readFileSync('orca-plugin.json')).main
   const plugin=await import(pathToFileURL(join(process.cwd(),entry)).href)
   const handlers=new Map(),statuses=[]
   const paths={projects:[],workspaces:[{id:'demo',hostId:'local',path:workspace,name:'Demo',kind:'folder'}]}
@@ -91,6 +92,6 @@ if (mode!=='first' && mode!=='offline') {
     const cache=join(home,'Library/Caches/project-resources')
     assert.deepEqual(readdirSync(cache).filter(x=>x.startsWith('probe-')),['probe-'+r.sha256])
     assert.equal(sum(readFileSync(join(cache,'probe-'+r.sha256))),r.sha256)
-    console.log(mode,process.argv[3],r.target,r.size,'bytes, background disk and live process readings OK')
+    console.log(mode,process.argv[3],'v'+version,r.target,r.size,'bytes, background disk and live process readings OK')
   } finally {plugin.deactivate()}
 }

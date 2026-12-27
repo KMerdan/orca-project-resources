@@ -1,110 +1,97 @@
-name: Publish collector prerelease
+name: Publish Project Resources
 
-# Promote an already tested pair from main. No code from pull request runs,
-# no compilation at release time, and no Orca marketplace tag or topic.
 on:
-  workflow_dispatch:
-    inputs:
-      tested_arm64:
-        description: SHA-256 tested on Apple silicon (only required for cross-compiled builds)
-        type: string
+  push:
+    tags: ['v*.*.*']
 
 concurrency:
-  group: collector-prerelease
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
+  build:
+    if: github.repository == 'KMerdan/orca-project-resources'
+    uses: ./.github/workflows/collectors.yml
+    with:
+      # Native CI or the maintainer's device has already tested the pinned
+      # ARM file. Rebuilding on Intel avoids depending on the ARM runner queue.
+      cross_arm: true
+
   publish:
-    if: github.ref == 'refs/heads/main' && github.repository == 'KMerdan/orca-project-resources'
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    outputs:
-      revision: ${{ steps.pin.outputs.revision }}
-      cross: ${{ steps.select.outputs.cross }}
     permissions:
       contents: write
       actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Select a successful main build of this exact commit
-        id: select
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TESTED_ARM64: ${{ inputs.tested_arm64 }}
-        run: |
-          set -euo pipefail
-          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          query="branch=main&head_sha=$GITHUB_SHA&status=success&per_page=10"
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/collectors.yml/runs?$query" \
-            --jq '[.workflow_runs[] | select((.event == "push" or .event == "workflow_dispatch") and .head_repository.full_name == "KMerdan/orca-project-resources")][0].id // empty')
-          if [[ -z "$run" ]]; then
-            echo '::error::Wait for Build collectors to pass on the current main commit.'
-            exit 1
-          fi
-          gh run download "$run" --name collectors --dir release
-          mkdir checked
-          cp release/project-resources-probe-darwin-{arm64,x64} checked/
-          node scripts/collector-index.mjs checked "$GITHUB_SHA"
-          cmp checked/collector.json release/collector.json
-          cmp checked/SHA256SUMS release/SHA256SUMS
-          if [[ -f release/requires-arm64-test ]]; then
-            test "$TESTED_ARM64" = "$(sha256sum checked/*-arm64 | cut -d' ' -f1)" || {
-              echo '::error::Test this CI artifact on Apple silicon and supply its SHA-256.'
-              exit 1
-            }
-            echo 'cross=true' >> "$GITHUB_OUTPUT"
-          fi
-          echo "CI_RUN=$run" >> "$GITHUB_ENV"
-      - name: Publish the tested artifacts and verify both public downloads
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: collectors
+          path: rebuilt
+      - name: Match the tag, native sources and pinned collectors
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="collector-$GITHUB_SHA"
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          test "$GITHUB_REF_NAME" = "v$(jq -r .version orca-plugin.json)"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          candidate=rebuilt
+          # A newer runner toolchain may produce different bytes. Only the
+          # original, independently pinned pair can substitute for a rebuild.
+          if ! jq -se '.[0].targets == .[1].targets' native/collector.json rebuilt/collector.json; then
+            source=$(jq -er '.source | select(test("^[0-9a-f]{40}$"))' native/collector.json)
+            query="branch=main&head_sha=$source&status=success&per_page=10"
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/collectors.yml/runs?$query" \
+              --jq '[.workflow_runs[] | select((.event == "push" or .event == "workflow_dispatch") and .head_repository.full_name == "KMerdan/orca-project-resources")][0].id // empty')
+            test -n "$run"
+            echo "Using the pinned main build from run $run" >> "$GITHUB_STEP_SUMMARY"
+            gh run download "$run" --name collectors --dir original
+            candidate=original
+          fi
+          node scripts/stage-release.mjs "$GITHUB_REF_NAME" "$candidate" checked
+      - name: Publish the versioned plugin and verify public downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
           url="https://github.com/$GITHUB_REPOSITORY"
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --target "$GITHUB_SHA" --prerelease --latest=false \
-              --title "Project Resources collectors · ${GITHUB_SHA:0:12}" \
-              --notes "Native macOS 13+ preview for Apple silicon and Intel. The plugin selects the matching file automatically. These builds have ad hoc code signatures and are not Apple notarized. [CI run]($url/actions/runs/$CI_RUN) · [License and credits]($url/blob/$GITHUB_SHA/NOTICE)" \
-              checked/* LICENSE NOTICE third_party/Worktree-Load.LICENSE third_party/Rust.LICENSES
+            notes=(--generate-notes)
+            if [[ -f "docs/releases/$tag.md" ]]; then
+              notes=(--notes-file "docs/releases/$tag.md")
+            fi
+            gh release create "$tag" --verify-tag --latest --title "Project Resources $tag" \
+              "${notes[@]}" checked/*
           fi
-          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          gh release view "$tag" --json isDraft,isPrerelease | jq -e '(.isDraft or .isPrerelease) | not'
           mkdir public
-          for file in collector.json SHA256SUMS project-resources-probe-darwin-{arm64,x64}; do
+          for asset in checked/*; do
+            file=${asset##*/}
             curl --proto '=https' --proto-redir '=https' -fsSL --max-time 45 --retry 4 --retry-all-errors \
               "$url/releases/download/$tag/$file" -o "public/$file"
-            cmp "checked/$file" "public/$file"
+            cmp "$asset" "public/$file"
           done
           (cd public && sha256sum -c SHA256SUMS)
-          echo "[Collector prerelease]($url/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"
-      - name: Pin the verified downloads in the plugin
-        id: pin
-        run: |
-          set -euo pipefail
-          cp checked/collector.json native/collector.json
-          git add -- native/collector.json
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m "Pin the macOS collectors from ${GITHUB_SHA:0:12}" -- native/collector.json
-          git push origin HEAD:refs/heads/main
-          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "[Project Resources $tag]($url/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"
 
   verify-install:
     needs: publish
-    name: Test public installation and offline restart on ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ${{ fromJSON(needs.publish.outputs.cross == 'true' && '["macos-26-intel"]' || '["macos-26-intel","macos-15"]') }}
-    runs-on: ${{ matrix.os }}
+    name: Test public installation and offline restart on Intel
+    runs-on: macos-26-intel
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.publish.outputs.revision }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

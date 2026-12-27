@@ -13,14 +13,14 @@ Orca で作業中のセッションを開いたまま、CPU やメモリを多�
 Apple シリコンまたは Intel 搭載の Mac で、macOS 13 以降と Orca Desktop 1.4.323 以降をお使いください。Orca CLI で次のコマンドを実行します。
 
 ```sh
-orca plugin install KMerdan/orca-project-resources@main --environment local --json
+orca plugin install KMerdan/orca-project-resources@v0.8.0 --environment local --json
 ```
 
 Orca に表示される権限を確認し、承認する場合は案内に従ってください。ローカル開発版をお使いの場合は、エージェント用のソケットが競合しないように、先に開発版を無効にしてください。
 
 初回の計測時に Mac の CPU に合う計測ツールを [GitHub Releases](https://github.com/KMerdan/orca-project-resources/releases) から自動で取得します。Rust や Xcode のインストールは不要です。ダウンロード時にワークスペースのパスや計測結果を送信することはありません。検証後はローカルキャッシュを使ってオフラインで動作します。
 
-プレビュー版はアドホック署名を使用し、Apple の Developer ID 署名と公証は未実施です。プラグイン内の [SHA-256](../native/collector.json)、サイズ、CPU の種類、コード署名を検証します。macOS が実行をブロックした場合は、保護機能を有効にしたまま[ローカルビルド](../README.md#build-and-verify)をお使いください。
+[v0.8.0](https://github.com/KMerdan/orca-project-resources/releases/tag/v0.8.0) はアドホック署名を使用し、Apple の Developer ID 署名と公証は未実施です。プラグイン内の [SHA-256](../native/collector.json)、サイズ、CPU の種類、コード署名を検証します。macOS が実行をブロックした場合は、保護機能を有効にしたまま[ローカルビルド](../README.md#build-and-verify)をお使いください。
 
 ## 使い始める
 

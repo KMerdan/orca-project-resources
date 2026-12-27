@@ -18,7 +18,7 @@ Ask your agent to review the same disk readings through MCP, or query them with 
 
 **Access** — The trusted worker runs with the user’s account permissions. It measures the active workspace in the background. A local socket lets processes running as the same user read workspace paths and usage estimates. Both settings can be turned off independently. [Details and controls](../README.md#privacy-and-controls)
 
-**GitHub preview** — After approval, the worker automatically selects the macOS collector for this Mac on first use. It downloads the pinned build from GitHub Releases and caches it for offline use. The preview binaries have ad hoc signatures and lack Apple notarization. [Installation guide](../README.md#install)
+**GitHub release** — After approval, the worker automatically selects the macOS collector for this Mac on first use. It downloads the pinned build from GitHub Releases and caches it for offline use. The v0.8.0 binaries have ad hoc signatures and lack Apple notarization. [Installation guide](../README.md#install)
 
 **License** — [Apache License, Version 2.0](../LICENSE) (`Apache-2.0`). Copyright 2026 Project Resources contributors. See [NOTICE](../NOTICE) for credits.
 
@@ -52,4 +52,4 @@ The [community directory](https://orca.dev/plugins/add) excludes native executab
 - [ ] Check the [listing policy](https://github.com/stablyai/orca/blob/main/docs/reference/plugin-listing-policy.md), permissions, documentation, gallery and every file in the release. Review a clean checkout for generated files and private data.
 - [ ] Run the [build checks](../README.md#build-and-verify). On the clean, committed candidate run `orca plugin validate . --json`, `orca plugin inspect . --json` and `orca plugin release-entry . --json`. The last command reads committed HEAD only. Run Orca’s directory validator against the same checkout as described in the [publication steps](https://orca.dev/plugins/add).
 - [ ] Test a fresh Git install, the first measurement with the sidebar closed, both languages, MCP assignment, upgrades, disabling and removal in a separate Orca profile. Update the installation instructions to match the verified flow.
-- [ ] When approved for publication, use a public GitHub repository with the manifest at its root, add the `orca-plugin` topic and push a `vX.Y.Z` tag matching the manifest version. Verify the page at `https://orca.dev/plugins/<owner>/<repo>`. The directory reads the images from the tagged files.
+- [ ] When approved for publication, confirm the latest `vX.Y.Z` tag matches the manifest and passes all listing checks. Add the `orca-plugin` topic to opt into directory discovery. Verify the page at `https://orca.dev/plugins/<owner>/<repo>`. The directory reads the images from the tagged files.

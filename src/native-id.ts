@@ -5,5 +5,11 @@ import { existsSync, readFileSync } from 'node:fs'
 
 const checksum = new URL('../bin/probe.sha256', import.meta.url)
 export const bundled = existsSync(checksum) ? readFileSync(checksum,'utf8').trim() : undefined
-export const release:unknown = bundled === undefined
-  ? JSON.parse(readFileSync(new URL('../native/collector.json',import.meta.url),'utf8')) : null
+function pinnedRelease():unknown {
+  if (bundled!==undefined) return null
+  const index=JSON.parse(readFileSync(new URL('../native/collector.json',import.meta.url),'utf8'))
+  const manifest=JSON.parse(readFileSync(new URL('../orca-plugin.json',import.meta.url),'utf8'))
+  // A mismatched record must fail validation before the first request.
+  return index===null || index.version===manifest.version ? index : {}
+}
+export const release = pinnedRelease()

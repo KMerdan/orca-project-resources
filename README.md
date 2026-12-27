@@ -12,19 +12,19 @@ Project Resources follows the local workspace you select in Orca. It measures CP
 
 **Orca Desktop 1.4.323+ · macOS 13+ · Apple silicon and Intel · English and Japanese**
 
-[Collector prerelease](https://github.com/KMerdan/orca-project-resources/releases) · [Installation tests on both Macs](docs/verification.md#github-collector-prerelease)
+[GitHub release v0.8.0](https://github.com/KMerdan/orca-project-resources/releases/tag/v0.8.0) · [Verification](docs/verification.md)
 
-Install the GitHub preview with the Orca CLI.
+Install this release with the Orca CLI.
 
 ```sh
-orca plugin install KMerdan/orca-project-resources@main --environment local --json
+orca plugin install KMerdan/orca-project-resources@v0.8.0 --environment local --json
 ```
 
 Review the [permissions](#privacy-and-controls) and follow the approval command Orca returns. If you already have a local development copy, disable it before enabling the GitHub copy. Only one worker can own the local agent socket.
 
 On the first measurement, the worker detects your Mac’s processor, downloads the matching Rust collector from GitHub Releases, verifies it and caches it for offline use. You don’t need Rust, Xcode or a separate installer.
 
-**Preview signing.** The builds use ad hoc macOS signatures. The worker checks the [SHA-256 pinned in the plugin](native/collector.json), file size, CPU architecture and code signature. These builds lack Apple Developer ID signing and notarization. If macOS blocks a build, keep system protections enabled and use the [local build instructions](#build-and-verify).
+**macOS signing.** The builds use ad hoc macOS signatures. The worker checks the [SHA-256 pinned in the plugin](native/collector.json), file size, CPU architecture and code signature. These builds lack Apple Developer ID signing and notarization. If macOS blocks a build, keep system protections enabled and use the [local build instructions](#build-and-verify).
 
 1. Select a local workspace in Orca. The **Disk** status item starts updating automatically.
 2. Open **Session Resources** in the right sidebar. Allow two samples for CPU and I/O rates to appear.

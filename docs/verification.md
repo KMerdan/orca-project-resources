@@ -2,7 +2,11 @@
 
 Local build on 2026-12-27 JST, Apple Silicon, Orca CLI 1.4.323. [Previous installed release](verification-v0.7.0.md).
 
-## GitHub collector prerelease
+## Versioned GitHub release
+
+The [v0.8.0 workflow](../.github/workflows/publish.yml) checks the plugin version and native sources, stages only files matching the approved hashes, then verifies the public assets. Local checks rejected a mismatched version tag, a modified executable and an inconsistent plugin manifest. The installer test confirmed the version-specific URL and offline reuse with a local fixture.
+
+## Earlier GitHub collector prerelease
 
 The [build](https://github.com/KMerdan/orca-project-resources/actions/runs/52112790113) produced [two macOS 13+ executables](https://github.com/KMerdan/orca-project-resources/releases/tag/collector-fd09bc160c136bad09f1fe6866474788959cae88). The [publish workflow](https://github.com/KMerdan/orca-project-resources/actions/runs/52113201630) fetched both public files, compared their bytes with the CI artifacts and [pinned the digests](https://github.com/KMerdan/orca-project-resources/commit/a26b8b7bb5d69c24af2b38aebbb5e6f80c1349ba).
 
@@ -26,7 +30,7 @@ The archive test extracts the release into a temporary home and starts the packa
 
 ## Other checks
 
-Five Rust tests and 53 Orca CLI tests passed. TypeScript, Rust formatting and Clippy, plugin validation, archive file and executable checks, and checksums passed. The packaged skill passed the skill validator. Chromium exercised English and Japanese, light and dark themes, 260–600 pixel panels, pause, cancellation, refresh, navigation, shared workspace scope and late results.
+Five Rust tests and 54 Orca CLI tests passed. TypeScript, Rust formatting and Clippy, plugin validation, archive file and executable checks, and checksums passed. The packaged skill passed the skill validator. Chromium exercised English and Japanese, light and dark themes, 260–600 pixel panels, pause, cancellation, refresh, navigation, shared workspace scope and late results.
 
 The installed build of `project-resources-0.8.0-darwin-arm64.tar.gz` contained 34 runtime files. The current local package includes the [plugin icon](../images/icon.png), [LICENSE](../LICENSE), [NOTICE](../NOTICE) and collector installer module, bringing the total to 38.
 
