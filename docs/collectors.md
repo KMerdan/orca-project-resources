@@ -13,7 +13,7 @@ The Orca worker requests a collector on the first measurement of a local workspa
 
 The collector uses macOS process and filesystem APIs. Other operating systems and older versions of macOS show an unsupported status before any download.
 
-The plugin commit fixes the version, source revision, file sizes and SHA-256 digests in [native/collector.json](../native/collector.json). The [installer](../src/collector.ts) checks for the selected digest in `~/Library/Caches/project-resources/` first. On a cache miss it requests just that executable from the GitHub Release matching the plugin’s version tag, for example `v0.8.0`. It refuses a collector record with a different version. It never queries a moving `latest` release.
+The plugin commit fixes the version, source revision, file sizes and SHA-256 digests in [native/collector.json](../native/collector.json). The [installer](../src/collector.ts) checks for the selected digest in `~/Library/Caches/project-resources/` first. On a cache miss it requests just that executable from the GitHub Release matching the plugin’s version tag, for example `v0.8.1`. It refuses a collector record with a different version. It never queries a moving `latest` release.
 
 The worker checks the size, CPU, file type, digest and macOS code signature before installing the file. It refuses to overwrite an existing file. It checks the digest again before use. Concurrent requests share one download. A failed download has a one-minute retry delay. Disabling the plugin cancels a pending download.
 

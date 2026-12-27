@@ -89,7 +89,7 @@ const screens=(dark,count=2)=>`
   iframe{width:${count===3?29:46}%;height:calc(100% - ${count===3?28:54}px);border:0;border-radius:12px;
     box-shadow:0 0 0 1px ${dark?'#38444d':'#cbd5db'},0 7px 15px #0c192513}
 </style>${panel.repeat(count)}`
-const cover=`
+const cover=(lang='en')=>`
 <style>
   *{box-sizing:border-box}
   body{margin:0;height:100vh;overflow:hidden;font-family:${font};color:#f2f7ff;
@@ -102,17 +102,19 @@ const cover=`
   h1{font-size:67px;letter-spacing:-.85px;line-height:.99;font-weight:680;margin:30px 0 19px}
   h1 span{color:#76e3c6}
   p{font-size:19px;letter-spacing:-.3px;line-height:1.4;color:#c7d5e0;margin:0}
+  main:lang(ja) header{letter-spacing:1px;font-size:14px}
+  main:lang(ja) p{font:500 19px/1.55 "Hiragino Sans",sans-serif;letter-spacing:.15px;color:#dae6ef}
   iframe{position:absolute;right:41px;top:26px;border:none;width:414px;height:565px;transform-origin:right top;transform:scale(.79);
     border-radius:16px;box-shadow:0 0 0 1.2px #61778088,0 20px 42px #05081060;color-scheme:dark}
   .lines{position:absolute;bottom:0;left:0;width:436px;height:139px}
 </style>
-<main><header>${mark} ORCA PLUGIN</header>
+<main lang="${lang}"><header>${mark} ${lang==='ja'?'Orca プラグイン  /  macOS':'ORCA PLUGIN'}</header>
 <h1>Project<br><span>Resources</span></h1>
-<p>See what’s using CPU, memory<br>and disk in your workspace.</p></main>
+<p>${lang==='ja'?'CPU・メモリ・ディスクの使用量を<br>Orcaのサイドバーで確認':'See what’s using CPU, memory<br>and disk in your workspace.'}</p></main>
 <svg class="lines" viewBox="0 0 436 139" fill="none"></svg>
 ${panel}`
-async function capture(name,layout,width,height,views=[],lang='en',dark=true) {
-  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:2,locale:'en-US',
+async function capture(name,layout,width,height,views=[],lang='en',dark=true,directory=output) {
+  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:2,locale:lang==='ja'?'ja-JP':'en-US',
     timezoneId:'UTC',colorScheme:dark?'dark':'light',reducedMotion:'reduce'})
   try {
     const errors=[]
@@ -159,9 +161,10 @@ async function capture(name,layout,width,height,views=[],lang='en',dark=true) {
       assert.equal(w,vw,name+' horizontal overflow')
       assert(h<=vh+1,name+' '+views[i]+' needs '+h+'px, got '+vh)
       assert(!text.includes('/Users/') && text.includes('Studio'))
+      if(lang==='ja')assert(/[ぁ-んァ-ン一-龯]/.test(text),name+' missing Japanese labels')
       if(views[i]==='cache')assert(text.includes('~/.cache/uv'))
     }
-    if(name==='cover'){
+    if(name==='cover'||name==='cover-ja'){
       // Use the actual preview's time series as the cover illustration.
       const trends=await frames[0].evaluate(()=>['mTrend','cTrend','iTrend'].map(id=>document.getElementById(id).getAttribute('d')))
       await page.evaluate(lines=>{
@@ -173,7 +176,8 @@ async function capture(name,layout,width,height,views=[],lang='en',dark=true) {
       },trends)
     }
     await page.mouse.move(0,0)
-    const path=join(output,name+'.png')
+    mkdirSync(directory,{recursive:true})
+    const path=join(directory,name+'.png')
     if(process.argv.includes('--preview')){
       mkdirSync('.build/gallery',{recursive:true})
       await page.screenshot({path:join('.build/gallery',name+'.png'),scale:'css',animations:'disabled'})
@@ -185,9 +189,12 @@ async function capture(name,layout,width,height,views=[],lang='en',dark=true) {
 }
 try {
   await capture('icon','<style>body{margin:0}svg{display:block}</style>'+mark,128,128)
-  await capture('cover',cover,800,500,['groups'])
+  await capture('cover',cover(),800,500,['groups'])
+  await capture('cover-ja',cover('ja'),800,500,['groups'],'ja')
   await capture('session',screens(true),1152,720,['overview','expanded'])
   await capture('storage',screens(false,3),1280,800,['disk','cache','docker'],'en',false)
   await capture('activity',screens(true),1040,650,['cpu','process'])
   await capture('japanese',screens(false),1200,750,['expanded','cache'],'ja',false)
+  await capture('storage-ja',screens(false,3),1280,800,['disk','cache','docker'],'ja',false,'docs/images')
+  await capture('activity-ja',screens(true),1040,650,['cpu','process'],'ja',true,'docs/images')
 } finally {await browser.close()}

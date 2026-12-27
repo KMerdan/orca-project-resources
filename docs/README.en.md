@@ -1,6 +1,6 @@
 # Project Resources for Orca
 
-[日本語](README.ja.md) · **English** · [简体中文](README.zh-CN.md) · [Repository](../README.md)
+[日本語](README.ja.md) · **English** · [简体中文](README.zh-CN.md) · [Repository](../README.md) · [Orca plugin directory](https://orca.dev/plugins/kmerdan/orca-project-resources)
 
 Find out which processes are busy in your Orca session. Before cleaning up disk space, see which files belong to the checkout and which caches other projects share.
 
@@ -14,12 +14,12 @@ Project Resources follows the local workspace you select in Orca. It measures CP
 
 **Orca Desktop 1.4.323+ · macOS 13+ · Apple silicon and Intel · English and Japanese**
 
-[GitHub release v0.8.0](https://github.com/KMerdan/orca-project-resources/releases/tag/v0.8.0) · [Verification](verification.md)
+[GitHub release v0.8.1](https://github.com/KMerdan/orca-project-resources/releases/tag/v0.8.1) · [Verification](verification.md)
 
 Run this command in a terminal with the Orca CLI installed.
 
 ```sh
-orca plugin install KMerdan/orca-project-resources@v0.8.0 --environment local --json
+orca plugin install KMerdan/orca-project-resources@v0.8.1 --environment local --json
 ```
 
 Review the [permissions](#privacy-and-controls) and follow the approval command Orca returns. If you already have a local development copy, disable it before enabling the GitHub copy. Only one worker can own the local agent socket.

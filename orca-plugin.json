@@ -5,13 +5,28 @@
   "version": "0.8.1",
   "license": "Apache-2.0",
   "repository": "https://github.com/KMerdan/orca-project-resources",
-  "description": "セッションのCPU・メモリ使用量と、ワークスペースのディスク使用量を表示。初回にGitHubから計測ツールを取得します。Track processes, disk usage and shared caches on macOS.",
+  "description": "セッションのCPU・メモリ使用量と、ワークスペースのディスク使用量を表示。初回にGitHubから計測ツールを自動取得します。 Track CPU, memory and disk on macOS. Downloads a collector from GitHub on first use.",
   "icon": "images/icon.png",
   "cover": {
-    "path": "images/cover.png",
-    "alt": "Project Resources in Orca showing a terminal session’s memory by process type, CPU history and workspace storage."
+    "path": "images/cover-ja.png",
+    "alt": "Project Resources。Orcaの日本語サイドバーに、メモリ使用量、CPUの推移、ディスクと外部キャッシュの容量を表示。"
   },
   "screenshots": [
+    {
+      "path": "images/japanese.png",
+      "alt": "端末セッションのメモリ使用量は1.8 GiB。右の画面では外部キャッシュ10 GiBのうち4 GiBを他のワークスペースと共有しています。",
+      "caption": "メモリを使っているプロセスと、他のプロジェクトも使うキャッシュを確認できます。"
+    },
+    {
+      "path": "docs/images/storage-ja.png",
+      "alt": "ワークスペースのディスク使用量13 GiBの内訳、外部キャッシュの共有分、Dockerのビルドキャッシュを並べた画面。",
+      "caption": "ディスクを整理する前に、依存関係やビルド成果物の容量と、使用中のDockerキャッシュを確認できます。"
+    },
+    {
+      "path": "docs/images/activity-ja.png",
+      "alt": "直近60秒のCPU使用率は最大61%、平均25%。右の画面ではesbuildとワークスペースの関係を示しています。",
+      "caption": "CPU使用率の推移をたどり、気になるプロセスを開いてワークスペースとの関係を調べられます。"
+    },
     {
       "path": "images/session.png",
       "alt": "A terminal session using 1.8 GiB across nine processes, with three MCP servers expanded in the grouped view.",
@@ -26,11 +41,6 @@
       "path": "images/activity.png",
       "alt": "One minute of CPU history alongside a snapshot of esbuild and its inferred link to the workspace.",
       "caption": "Check a CPU spike and see how a process was linked to the workspace."
-    },
-    {
-      "path": "images/japanese.png",
-      "alt": "The Japanese sidebar in the light theme, with grouped processes and a shared Python dependency cache.",
-      "caption": "Switch between English and Japanese in the sidebar."
     }
   ],
   "engines": { "orca": ">=1.4.323" },

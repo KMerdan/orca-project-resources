@@ -1,55 +1,44 @@
-# Project Resources · Orca marketplace
+# Project Resources · Orca プラグインディレクトリ
 
-Draft for a community listing. The [plugin manifest](../orca-plugin.json) holds the name, short description, artwork, captions and accessible image descriptions. The [README](../README.md) is the user guide.
+[掲載ページと審査状況](https://orca.dev/plugins/kmerdan/orca-project-resources) · [日本語](README.ja.md) · [English](README.en.md) · [简体中文](README.zh-CN.md)
 
-## Listing copy
+## v0.8.1 の紹介文
 
-**Project Resources**
+セッションのCPU・メモリ使用量と、ワークスペースのディスク使用量を表示。初回にGitHubから計測ツールを自動取得します。 Track CPU, memory and disk on macOS. Downloads a collector from GitHub on first use.
 
-See which processes use CPU and memory in your Orca workspace. Check disk usage, shared caches and Docker before cleaning up.
+Orca の右サイドバーで **Session Resources** を開き、**… → Language → 日本語** を選びます。端末セッションを特定できない場合は「ワークスペース共有」と表示し、他のセッションも含めた使用量を示します。ディスクとキャッシュは常にワークスペース全体が対象です。
 
-Open **Session Resources** in Orca’s right sidebar to find the agent, dev server or build using the most memory. Switch to CPU to see what’s busy now. When Orca can identify a single terminal, the charts follow that session. Otherwise the label tells you when you’re seeing the shared workspace.
+初回の計測時に [GitHub リリース](https://github.com/KMerdan/orca-project-resources/releases/tag/v0.8.1) から Mac の CPU に合う計測ツールをダウンロードします。サイズ、CPU の種類、[SHA-256](../native/collector.json)、コード署名を検証して保存します。次回からはオフラインでも使えます。
 
-Running low on disk space? Open the storage map to compare dependencies, build outputs and local caches. Check which package or model caches other workspaces also use. Read Docker on demand to inspect images, containers, volumes and build cache.
+計測ツールはアドホック署名で、Apple Developer ID による署名と Apple の公証は受けていません。
 
-Ask your agent to review the same disk readings through MCP, or query them with the included CLI. Both show the age and coverage of existing measurements. The plugin never deletes files, prunes Docker or stops processes.
+プラグインはログイン中のユーザー権限で動作します。初期設定では、選択中のワークスペースをバックグラウンドで計測し、同じ macOS ユーザーで動くアプリにパスや使用量をローカルソケット経由で共有します。計測と共有は個別に設定できます。[権限とプライバシー](README.ja.md#権限とプライバシー)
 
-**Compatibility** — Orca Desktop 1.4.323 or later on Apple silicon and Intel Macs running macOS 13 or later. Local workspaces only. English by default, with Japanese available in **… → Language**. Docker is optional.
+## Gallery
 
-**Access** — The trusted worker runs with the user’s account permissions. It measures the active workspace in the background. A local socket lets processes running as the same user read workspace paths and usage estimates. Both settings can be turned off independently. [Details and controls](../README.md#privacy-and-controls)
+The [manifest](../orca-plugin.json) sets the display order. The [renderer](../scripts/gallery.mjs) uses the actual sidebar and sample data. Run `make gallery` with [Playwright Chromium](README.en.md#build-and-verify) to reproduce the images. The icon is the only gallery file in the optional local package.
 
-**GitHub release** — After approval, the worker automatically selects the macOS collector for this Mac on first use. It downloads the pinned build from GitHub Releases and caches it for offline use. The v0.8.0 binaries have ad hoc signatures and lack Apple notarization. [Installation guide](../README.md#install)
-
-**License** — [Apache License, Version 2.0](../LICENSE) (`Apache-2.0`). Copyright 2026 Project Resources contributors. See [NOTICE](../NOTICE) for credits.
-
-### Japanese summary
-
-Orca のサイドバーで、CPU やメモリを多く使うプロセスを調べられます。ディスクを整理する前に、ビルド成果物の容量や、他のワークスペースと共有しているキャッシュを確認できます。Docker は必要なときだけ計測します。エージェントと CLI は、再スキャンせずに計測済みのデータを参照できます。
-
-## Artwork
-
-| Placement | Source | Pixels | Caption |
+| Position | Image | Pixels | Caption |
 | --- | --- | --- | --- |
-| Icon | [icon.png](../images/icon.png) | 256 × 256 | Workspace cube and resource ring |
-| Cover | [cover.png](../images/cover.png) | 1600 × 1000 | Process groups and a minute of activity |
-| 1 | [session.png](../images/session.png) | 2304 × 1440 | Compare the memory used by agents, dev servers and builds, then expand a group to find the process. |
-| 2 | [storage.png](../images/storage.png) | 2560 × 1600 | See which files are in the checkout and which caches other workspaces also use. |
-| 3 | [activity.png](../images/activity.png) | 2080 × 1300 | Check a CPU spike and see how a process was linked to the workspace. |
-| 4 | [japanese.png](../images/japanese.png) | 2400 × 1500 | Switch between English and Japanese in the sidebar. |
+| Icon | [icon.png](../images/icon.png) | 256 × 256 | Project Resources |
+| Cover | [cover-ja.png](../images/cover-ja.png) | 1600 × 1000 | Project Resources。Orcaの日本語サイドバーに、メモリ使用量、CPUの推移、ディスクと外部キャッシュの容量を表示。 |
+| 1 | [japanese.png](../images/japanese.png) | 2400 × 1500 | メモリを使っているプロセスと、他のプロジェクトも使うキャッシュを確認できます。 |
+| 2 | [storage-ja.png](../docs/images/storage-ja.png) | 2560 × 1600 | ディスクを整理する前に、依存関係やビルド成果物の容量と、使用中のDockerキャッシュを確認できます。 |
+| 3 | [activity-ja.png](../docs/images/activity-ja.png) | 2080 × 1300 | CPU使用率の推移をたどり、気になるプロセスを開いてワークスペースとの関係を調べられます。 |
+| 4 | [session.png](../images/session.png) | 2304 × 1440 | Compare the memory used by agents, dev servers and builds, then expand a group to find the process. |
+| 5 | [storage.png](../images/storage.png) | 2560 × 1600 | See which files are in the checkout and which caches other workspaces also use. |
+| 6 | [activity.png](../images/activity.png) | 2080 × 1300 | Check a CPU spike and see how a process was linked to the workspace. |
 
-Orca CLI 1.4.323 includes the image paths, hashes, dimensions and alt text in its local release entry. It omits the screenshot captions from that output. Check the published page against the captions above.
+## Distribution and permissions
 
-The [gallery renderer](../scripts/gallery.mjs) runs the actual sidebar against fixed sample data in Chromium. It does not connect to Orca. Follow [Build and verify](../README.md#build-and-verify) to regenerate the images with `make gallery`. Review every image for legibility and private data. The local runtime carries only the icon.
+- **Compatibility** · Orca Desktop 1.4.323+ on macOS 13+, Apple silicon and Intel. Local workspaces only. English by default with Japanese in the panel menu. Docker is optional.
+- **Collector** · On first use the worker downloads one executable from the matching GitHub Release. It checks the pinned SHA-256, file size, CPU and signature before caching the file. This version uses ad hoc signatures and lacks Apple Developer ID signing and notarization.
+- **Access** · The worker runs as the current user. Background measurements and local socket access are enabled by default. Other processes running as that user can query workspace paths and usage. See [settings and permissions](README.en.md#privacy-and-controls).
+- **License** · [Apache-2.0](../LICENSE), Project Resources contributors. See [NOTICE](../NOTICE) for credits.
 
 ## Before publishing
 
-The [community directory](https://orca.dev/plugins/add) excludes native executables, archives and symlinks from the tagged Git tree. Our [delivery workflow](collectors.md) keeps executables in separate GitHub Releases. Orca’s public rules do not explicitly approve downloading a collector at runtime. Verify eligibility with Orca before listing.
-
-- [ ] Confirm the separate collector distribution with Orca and test Apple Developer ID signing and notarization for the public release.
-- [x] Declare `Apache-2.0` in the plugin manifest and package the license, contributor credit and third-party notices.
-- [x] Link the manifest to [KMerdan/orca-project-resources](https://github.com/KMerdan/orca-project-resources). Orca derives the publisher from the repository owner under the [current manifest rules](https://github.com/stablyai/orca/blob/main/docs/reference/plugin-manifest.md).
-- [ ] Check the plugin ID for conflicts.
-- [ ] Check the [listing policy](https://github.com/stablyai/orca/blob/main/docs/reference/plugin-listing-policy.md), permissions, documentation, gallery and every file in the release. Review a clean checkout for generated files and private data.
-- [ ] Run the [build checks](../README.md#build-and-verify). On the clean, committed candidate run `orca plugin validate . --json`, `orca plugin inspect . --json` and `orca plugin release-entry . --json`. The last command reads committed HEAD only. Run Orca’s directory validator against the same checkout as described in the [publication steps](https://orca.dev/plugins/add).
-- [ ] Test a fresh Git install, the first measurement with the sidebar closed, both languages, MCP assignment, upgrades, disabling and removal in a separate Orca profile. Update the installation instructions to match the verified flow.
-- [ ] When approved for publication, confirm the latest `vX.Y.Z` tag matches the manifest and passes all listing checks. Add the `orca-plugin` topic to opt into directory discovery. Verify the page at `https://orca.dev/plugins/<owner>/<repo>`. The directory reads the images from the tagged files.
+1. Check both languages, the screenshots, permissions and [listing policy](https://github.com/stablyai/orca/blob/main/docs/reference/plugin-listing-policy.md). Review the tagged files for private data, binary executables, symlinks and archives.
+2. Run the [build and installation tests](collectors.md) and [Orca’s validator](https://orca.dev/plugins/add) on a clean checkout of the committed release. Compare the hashes from the validator and `orca plugin release-entry . --json`.
+3. Publish a matching version tag and check both public collector downloads. Keep the repository public with the `orca-plugin` topic.
+4. Check [listing status](https://orca.dev/plugins/kmerdan/orca-project-resources) and verify the version, commit and content hash in the [community catalog](https://github.com/stablyai/orca-community-plugins). Publish changes under a new version tag.

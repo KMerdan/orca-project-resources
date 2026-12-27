@@ -1,14 +1,14 @@
 {
-  "version": "0.8.0",
-  "source": "fd09bc160c136bad09f1fe6866474788959cae88",
+  "version": "0.8.1",
+  "source": "da44d96edd03507a5b210d8b956fd10f611ba833",
   "targets": {
     "darwin-arm64": {
       "size": 435952,
-      "sha256": "1813d88d845d7640246fd83772bf7668787de71245e453415746bb17b6b0843e"
+      "sha256": "19afca65281fce9f28ae33d9299a741564ae22b88c4d1df4134cb18c7dca7b48"
     },
     "darwin-x64": {
       "size": 459040,
-      "sha256": "2e8705aff383d7d69456f81fbbba1d126a969bbb42dff1647ca9b4fcaeb70b9e"
+      "sha256": "166b979d45f32b0dc6f1478669305b5cc7053ce3f9a2209195540b5368b352e2"
     }
   }
 }

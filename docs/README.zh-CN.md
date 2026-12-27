@@ -1,6 +1,6 @@
 # Project Resources for Orca 简体中文指南
 
-[日本語](README.ja.md) · [English](README.en.md) · **简体中文** · [返回仓库首页](../README.md)
+[日本語](README.ja.md) · [English](README.en.md) · **简体中文** · [返回仓库首页](../README.md) · [Orca 插件目录](https://orca.dev/plugins/kmerdan/orca-project-resources)
 
 Mac 变慢时，在 Orca 侧边栏就能看到当前会话里哪些进程占用了 CPU 和内存。准备清理磁盘时，可以先看项目目录里的依赖和构建产物，再查哪些缓存还被其他工作区使用。
 
@@ -15,7 +15,7 @@ Mac 变慢时，在 Orca 侧边栏就能看到当前会话里哪些进程占用�
 适用于运行 macOS 13 及以上版本的 Apple 芯片或 Intel 芯片 Mac。请使用 Orca Desktop 1.4.323 或更高版本，并在已安装 Orca CLI 的终端中运行以下命令。
 
 ```sh
-orca plugin install KMerdan/orca-project-resources@v0.8.0 --environment local --json
+orca plugin install KMerdan/orca-project-resources@v0.8.1 --environment local --json
 ```
 
 核对 Orca 显示的发布者和[权限](#隐私与权限)。如同意授权，请执行 Orca 提示的确认命令。如果已经安装本地开发版，请先停用它。两个版本无法同时使用同一个本地智能体通信套接字。
@@ -26,9 +26,9 @@ orca plugin install KMerdan/orca-project-resources@v0.8.0 --environment local --
 
 ### 首次运行
 
-插件会从 [GitHub Releases v0.8.0](https://github.com/KMerdan/orca-project-resources/releases/tag/v0.8.0) 下载适配这台 Mac 的 Rust 采集器。它会核对文件大小、CPU 架构、[插件内固定的 SHA-256](../native/collector.json) 和代码签名，然后将采集器保存在 `~/Library/Caches/project-resources/`。之后可离线使用，无需安装 Rust 或 Xcode。
+插件会从 [GitHub Releases v0.8.1](https://github.com/KMerdan/orca-project-resources/releases/tag/v0.8.1) 下载适配这台 Mac 的 Rust 采集器。它会核对文件大小、CPU 架构、[插件内固定的 SHA-256](../native/collector.json) 和代码签名，然后将采集器保存在 `~/Library/Caches/project-resources/`。之后可离线使用，无需安装 Rust 或 Xcode。
 
-v0.8.0 的采集器使用 macOS 临时签名（ad hoc），尚未使用 Apple Developer ID 签名，也未经过 Apple 公证。如果 macOS 阻止运行，请保留系统保护设置，按[本地构建说明](#构建与验证)操作。
+v0.8.1 的采集器使用 macOS 临时签名（ad hoc），尚未使用 Apple Developer ID 签名，也未经过 Apple 公证。如果 macOS 阻止运行，请保留系统保护设置，按[本地构建说明](#构建与验证)操作。
 
 ## 查看进程
 

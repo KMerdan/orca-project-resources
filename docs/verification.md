@@ -1,4 +1,12 @@
-# Project Resources 0.8.0 verification
+# Project Resources verification
+
+## v0.8.1 · Japanese marketplace edition
+
+The [collector build](https://github.com/KMerdan/orca-project-resources/actions/runs/52123091948) produced both macOS executables. The Intel collector ran natively on GitHub. GitHub cross-compiled the ARM collector using the macOS SDK. On Apple silicon, the downloaded ARM artifact passed both the first measurement and offline restart tests in an isolated worker with a simulated Orca host. Both files passed the architecture, macOS 13 deployment target and code signature checks.
+
+Five Rust tests and 54 plugin tests passed locally. The checks covered the archive, CLI, MCP and both sidebar languages in light and dark themes. The [gallery](marketplace.md#gallery) uses sample data. For the publication and public download checks, see [GitHub Actions](https://github.com/KMerdan/orca-project-resources/actions/workflows/publish.yml).
+
+## v0.8.0 · Verification history
 
 Local build on 2026-12-27 JST, Apple Silicon, Orca CLI 1.4.323. [Previous installed release](verification-v0.7.0.md).
 

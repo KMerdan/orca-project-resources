@@ -3,7 +3,7 @@
   "version": "0.8.1",
   "author": "Project Resources contributors",
   "license": "Apache-2.0",
-  "description": "セッションのCPU・メモリ使用量と、ワークスペースのディスク使用量を表示。初回にGitHubから計測ツールを取得します。Track processes, disk usage and shared caches on macOS.",
+  "description": "セッションのCPU・メモリ使用量と、ワークスペースのディスク使用量を表示。初回にGitHubから計測ツールを自動取得します。 Track CPU, memory and disk on macOS. Downloads a collector from GitHub on first use.",
   "type": "module",
   "private": true,
   "scripts": { "build": "make package", "test": "make check typecheck", "bench": "make bench", "gallery": "make gallery" },

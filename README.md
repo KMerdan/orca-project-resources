@@ -1,14 +1,14 @@
 # Project Resources for Orca
 
-**[日本語ガイド](docs/README.ja.md)** · [English](docs/README.en.md) · [简体中文](docs/README.zh-CN.md)
+**[日本語ガイド](docs/README.ja.md)** · [English](docs/README.en.md) · [简体中文](docs/README.zh-CN.md) · [Orca プラグインディレクトリ](https://orca.dev/plugins/kmerdan/orca-project-resources)
 
 Project Resources は、Orca のサイドバーで作業中のセッションの CPU・メモリ使用量を確認できる macOS 向けプラグインです。Mac の動作が重いときは負荷の高いプロセスを、ディスクを整理するときは容量の大きなビルド成果物や共有キャッシュを探せます。
 
 [インストール](#install) · [画面の見方](#explore-the-sidebar) · [エージェントへの質問例](#ask-an-agent) · [権限とプライバシー](#privacy-and-controls)
 
-![日本語表示のサイドバー。左は端末セッションのプロセス別メモリ使用量、右は外部キャッシュのうち他のワークスペースと共有している容量。](images/japanese.png)
+![Project Resources の日本語サイドバー。プロセスの種類別にメモリ使用量を表示し、CPU の推移やワークスペースの容量も確認できます。](images/cover-ja.png)
 
-*サンプルデータを使った表示例です。左の画面では、3 つの MCP サーバーが使うメモリは合計 344 MiB。右の画面では、外部キャッシュ 10 GiB のうち 4 GiB を他のワークスペースと共有しています。*
+*画面はすべてサンプルデータを使った表示例です。[プロセスと共有キャッシュの内訳を見る](images/japanese.png)*
 
 <a name="install"></a>
 
@@ -19,15 +19,15 @@ Project Resources は、Orca のサイドバーで作業中のセッションの
 Orca CLI を使えるターミナルで、次のコマンドを実行します。
 
 ```sh
-orca plugin install KMerdan/orca-project-resources@v0.8.0 --environment local --json
+orca plugin install KMerdan/orca-project-resources@v0.8.1 --environment local --json
 ```
 
 1. Orca が表示する配布元と[権限](#privacy-and-controls)を確認し、承認する場合は表示されたコマンドを実行します。
 2. ローカルのワークスペースを選び、右サイドバーで **Session Resources** を開きます。
 3. 右上の **… → Language → 日本語** を選びます。初期表示は英語です。次回からは日本語で開きます。
 
-初回の計測時に、Mac の CPU に合う計測ツールを [GitHub リリース](https://github.com/KMerdan/orca-project-resources/releases/tag/v0.8.0) から自動でダウンロードします。
-検証後はオフラインでも使えます。Rust や Xcode のインストールは不要です。
+初回の計測時に、Mac の CPU に合う計測ツールを [GitHub リリース](https://github.com/KMerdan/orca-project-resources/releases/tag/v0.8.1) から自動でダウンロードします。
+[SHA-256](native/collector.json)、ファイルサイズ、CPU の種類とコード署名を確認し、Mac に保存します。次回からはオフラインでも使えます。Rust や Xcode のインストールは不要です。
 
 <a name="explore-the-sidebar"></a>
 <a name="which-process-is-busy"></a>
@@ -72,7 +72,7 @@ Orca の **Settings → MCP servers → From plugins** で `project-resources` �
 
 ## ビルドと検証
 
-v0.8.0 の計測ツールはアドホック署名です。Apple Developer ID による署名と Apple の公証は受けていません。macOS が実行をブロックした場合は、保護機能を有効にしたまま[手元の Mac でビルド](docs/README.ja.md#ビルドと検証)してください。
+v0.8.1 の計測ツールはアドホック署名です。Apple Developer ID による署名と Apple の公証は受けていません。macOS が実行をブロックした場合は、保護機能を有効にしたまま[手元の Mac でビルド](docs/README.ja.md#ビルドと検証)してください。
 
 [Build and verify](docs/README.en.md#build-and-verify) · [构建与验证](docs/README.zh-CN.md#构建与验证) · [検証結果](docs/verification.md) · [リリース手順](docs/collectors.md)
 

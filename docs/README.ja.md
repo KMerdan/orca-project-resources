@@ -1,6 +1,6 @@
 # Project Resources for Orca 日本語ガイド
 
-**日本語** · [English](README.en.md) · [简体中文](README.zh-CN.md) · [リポジトリに戻る](../README.md)
+**日本語** · [English](README.en.md) · [简体中文](README.zh-CN.md) · [リポジトリに戻る](../README.md) · [Orca プラグインディレクトリ](https://orca.dev/plugins/kmerdan/orca-project-resources)
 
 ビルド中に Mac の動作が重くなったら、Orca のサイドバーで CPU やメモリの使用量をプロセスごとに確認できます。ディスクを整理するときは、ワークスペース内のファイルと、他のプロジェクトも使うキャッシュを分けて調べられます。
 
@@ -15,7 +15,7 @@
 macOS 13 以降の Apple シリコン搭載 Mac または Intel 搭載 Mac と、Orca Desktop 1.4.323 以降が必要です。Orca CLI を使えるターミナルで次のコマンドを実行します。
 
 ```sh
-orca plugin install KMerdan/orca-project-resources@v0.8.0 --environment local --json
+orca plugin install KMerdan/orca-project-resources@v0.8.1 --environment local --json
 ```
 
 Orca が表示する配布元と[権限](#権限とプライバシー)を確認し、承認する場合は表示されたコマンドを実行します。ローカル開発版を使っている場合は先に無効にしてください。エージェント用のソケットを同時に使えるのは 1 つのプラグインだけです。
@@ -30,7 +30,7 @@ Orca が表示する配布元と[権限](#権限とプライバシー)を確認�
 
 ### 初回にダウンロードするファイル
 
-初回の計測時に、Mac の CPU に合う計測ツールを [GitHub リリース v0.8.0](https://github.com/KMerdan/orca-project-resources/releases/tag/v0.8.0) から自動で取得します。
+初回の計測時に、Mac の CPU に合う計測ツールを [GitHub リリース v0.8.1](https://github.com/KMerdan/orca-project-resources/releases/tag/v0.8.1) から自動で取得します。
 ファイルサイズ、CPU アーキテクチャ、[SHA-256](../native/collector.json)、コード署名を検証し、`~/Library/Caches/project-resources/` に保存します。
 次回からはオフラインで使えます。Rust や Xcode のインストールは不要です。
 
