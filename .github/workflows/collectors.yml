@@ -7,6 +7,11 @@ on:
   pull_request:
     paths-ignore: ['docs/**', 'images/**', '**.md']
   workflow_dispatch:
+    inputs:
+      cross_arm:
+        description: Build arm64 on Intel and require a local Apple silicon test before promotion
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -14,8 +19,10 @@ permissions:
 jobs:
   build:
     name: macOS / ${{ matrix.arch }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ inputs.cross_arm && 'macos-26-intel' || matrix.os }}
     timeout-minutes: 15
+    env:
+      CROSS: ${{ matrix.arch == 'arm64' && inputs.cross_arm || false }}
     strategy:
       fail-fast: false
       matrix:
@@ -31,6 +38,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - name: Test and build against the native macOS SDK
+        if: env.CROSS != 'true'
         env:
           CPU: ${{ matrix.cpu }}
           CARGO_TARGET_DIR: ${{ runner.temp }}/target
@@ -40,16 +48,30 @@ jobs:
           rustc --version
           sh scripts/native.sh test
           make all
+      - name: Cross-compile for Apple silicon with target SDK assertions
+        if: env.CROSS == 'true'
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/target
+        run: |
+          set -euo pipefail
+          rustup target add aarch64-apple-darwin
+          sh scripts/native.sh build aarch64-apple-darwin
+      - name: Check CPU, signature and minimum macOS version
+        env:
+          CPU: ${{ matrix.cpu }}
+        run: |
+          set -euo pipefail
           test "$(lipo -archs bin/probe)" = "$CPU"
           codesign --verify --strict bin/probe
           xcrun vtool -show-build bin/probe | grep -E 'minos 13\.0$'
       - name: Exercise the Rust collector, background worker, MCP and CLI
+        if: env.CROSS != 'true'
         run: |
           node --test tests/collector.test.ts
           node scripts/check-delivery.mjs --fixture
           node scripts/package.mjs
           node scripts/check-archive.mjs
-      - name: Stage the tested collector
+      - name: Stage the collector
         run: cp bin/probe project-resources-probe-darwin-${{ matrix.arch }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -73,6 +95,9 @@ jobs:
           merge-multiple: true
           path: release
       - run: node scripts/collector-index.mjs release "$GITHUB_SHA"
+      - name: Flag the required on-device test
+        if: inputs.cross_arm
+        run: echo "$GITHUB_SHA" > release/requires-arm64-test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: collectors

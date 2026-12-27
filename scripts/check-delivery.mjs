@@ -12,7 +12,9 @@ const sum=bytes=>createHash('sha256').update(bytes).digest('hex')
 if (mode!=='first' && mode!=='offline') {
   const root=mkdtempSync('/private/tmp/pr-delivery-')
   try {
-    const fixture=mode==='--fixture'
+    const artifact=mode==='--artifact'?process.argv[3]:undefined
+    if (mode==='--artifact') assert(artifact,'Expected a CI artifact directory')
+    const fixture=mode==='--fixture' || !!artifact
     const plugin=join(root,'plugin')
     mkdirSync(plugin)
     cpSync('src',join(plugin,'src'),{recursive:true})
@@ -21,7 +23,17 @@ if (mode!=='first' && mode!=='offline') {
     mkdirSync(join(root,'workspace'))
     writeFileSync(join(root,'workspace','README.md'),'test')
     const record=join(plugin,'native/collector.json')
-    if (fixture) {
+    let tested
+    if (artifact) {
+      const index=JSON.parse(readFileSync(join(artifact,'collector.json')))
+      assert.equal(index.source,execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim())
+      const target='darwin-'+process.arch
+      const binary=readFileSync(join(artifact,'project-resources-probe-'+target))
+      tested=sum(binary)
+      assert.equal(tested,index.targets[target].sha256)
+      writeFileSync(join(root,'fixture'),binary)
+      writeFileSync(record,JSON.stringify(index))
+    } else if (fixture) {
       const binary=readFileSync('bin/probe')
       const target='darwin-'+process.arch
       writeFileSync(join(root,'fixture'),binary)
@@ -33,6 +45,7 @@ if (mode!=='first' && mode!=='offline') {
         fixture?'fixture':'public'],{cwd:plugin,stdio:'inherit',timeout:55000,
         env:{HOME:root,PATH:'/usr/bin:/bin:/usr/sbin:/sbin'}})
     }
+    if (tested) console.log('Tested SHA-256',tested)
   } finally { rmSync(root,{recursive:true,force:true}) }
 } else {
   const home=process.env.HOME

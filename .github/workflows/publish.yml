@@ -4,6 +4,10 @@ name: Publish collector prerelease
 # no compilation at release time, and no Orca marketplace tag or topic.
 on:
   workflow_dispatch:
+    inputs:
+      tested_arm64:
+        description: SHA-256 tested on Apple silicon (only required for cross-compiled builds)
+        type: string
 
 concurrency:
   group: collector-prerelease
@@ -18,14 +22,19 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.repository == 'KMerdan/orca-project-resources'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      revision: ${{ steps.pin.outputs.revision }}
+      cross: ${{ steps.select.outputs.cross }}
     permissions:
       contents: write
       actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Select a successful main build of this exact commit
+        id: select
         env:
           GH_TOKEN: ${{ github.token }}
+          TESTED_ARM64: ${{ inputs.tested_arm64 }}
         run: |
           set -euo pipefail
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
@@ -42,6 +51,13 @@ jobs:
           node scripts/collector-index.mjs checked "$GITHUB_SHA"
           cmp checked/collector.json release/collector.json
           cmp checked/SHA256SUMS release/SHA256SUMS
+          if [[ -f release/requires-arm64-test ]]; then
+            test "$TESTED_ARM64" = "$(sha256sum checked/*-arm64 | cut -d' ' -f1)" || {
+              echo '::error::Test this CI artifact on Apple silicon and supply its SHA-256.'
+              exit 1
+            }
+            echo 'cross=true' >> "$GITHUB_OUTPUT"
+          fi
           echo "CI_RUN=$run" >> "$GITHUB_ENV"
       - name: Publish the tested artifacts and verify both public downloads
         env:
@@ -66,6 +82,7 @@ jobs:
           (cd public && sha256sum -c SHA256SUMS)
           echo "[Collector prerelease]($url/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"
       - name: Pin the verified downloads in the plugin
+        id: pin
         run: |
           set -euo pipefail
           cp checked/collector.json native/collector.json
@@ -73,3 +90,24 @@ jobs:
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit -m "Pin the macOS collectors from ${GITHUB_SHA:0:12}" -- native/collector.json
           git push origin HEAD:refs/heads/main
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  verify-install:
+    needs: publish
+    name: Test public installation and offline restart on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.publish.outputs.cross == 'true' && '["macos-26-intel"]' || '["macos-26-intel","macos-15"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.publish.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node scripts/check-delivery.mjs

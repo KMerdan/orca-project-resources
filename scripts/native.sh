@@ -14,9 +14,20 @@ if [ -z "${CARGO_TARGET_DIR:-}" ]; then
 fi
 case "$1" in
   build)
-    cargo build --locked --release --manifest-path native/Cargo.toml
+    shift
+    output="$CARGO_TARGET_DIR"
+    if [ "$#" -gt 0 ]; then
+      target="$1"
+      case "$target" in
+        aarch64-apple-darwin|x86_64-apple-darwin) ;;
+        *) exit 2 ;;
+      esac
+      output="$output/$target"
+      set -- --target "$target"
+    fi
+    cargo build --locked --release --manifest-path native/Cargo.toml "$@"
     mkdir -p bin
-    /usr/bin/install -m 755 "$CARGO_TARGET_DIR/release/probe" bin/probe
+    /usr/bin/install -m 755 "$output/release/probe" bin/probe
     /usr/bin/codesign --force --sign - --timestamp=none bin/probe
     ;;
   test)
