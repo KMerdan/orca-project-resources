@@ -1,139 +1,83 @@
 # Project Resources for Orca
 
-Find out which processes are busy in your Orca session. Before cleaning up disk space, see which files belong to the checkout and which caches other projects share.
+**[日本語ガイド](docs/README.ja.md)** · [English](docs/README.en.md) · [简体中文](docs/README.zh-CN.md)
 
-[Install](#install) · [Explore the sidebar](#explore-the-sidebar) · [Ask an agent](#ask-an-agent) · [Privacy](#privacy-and-controls) · [日本語](docs/README.ja.md)
+Project Resources は、Orca のサイドバーで作業中のセッションの CPU・メモリ使用量を確認できる macOS 向けプラグインです。Mac の動作が重いときは負荷の高いプロセスを、ディスクを整理するときは容量の大きなビルド成果物や共有キャッシュを探せます。
 
-![Project Resources in Orca showing a terminal session’s memory by process type, CPU history and workspace storage.](images/cover.png)
+[インストール](#install) · [画面の見方](#explore-the-sidebar) · [エージェントへの質問例](#ask-an-agent) · [権限とプライバシー](#privacy-and-controls)
 
-Project Resources follows the local workspace you select in Orca. It measures CPU, memory, disk I/O and storage. The sidebar, CLI and agents share the same disk readings. The plugin has no commands to delete files, prune Docker or stop processes.
+![日本語表示のサイドバー。左は端末セッションのプロセス別メモリ使用量、右は外部キャッシュのうち他のワークスペースと共有している容量。](images/japanese.png)
 
-## Install
+*サンプルデータを使った表示例です。左の画面では、3 つの MCP サーバーが使うメモリは合計 344 MiB。右の画面では、外部キャッシュ 10 GiB のうち 4 GiB を他のワークスペースと共有しています。*
 
-**Orca Desktop 1.4.323+ · macOS 13+ · Apple silicon and Intel · English and Japanese**
+<a name="install"></a>
 
-[GitHub release v0.8.0](https://github.com/KMerdan/orca-project-resources/releases/tag/v0.8.0) · [Verification](docs/verification.md)
+## インストールと日本語への切り替え
 
-Install this release with the Orca CLI.
+**macOS 13 以降 · Apple シリコン搭載 Mac / Intel 搭載 Mac · Orca Desktop 1.4.323 以降**
+
+Orca CLI を使えるターミナルで、次のコマンドを実行します。
 
 ```sh
 orca plugin install KMerdan/orca-project-resources@v0.8.0 --environment local --json
 ```
 
-Review the [permissions](#privacy-and-controls) and follow the approval command Orca returns. If you already have a local development copy, disable it before enabling the GitHub copy. Only one worker can own the local agent socket.
+1. Orca が表示する配布元と[権限](#privacy-and-controls)を確認し、承認する場合は表示されたコマンドを実行します。
+2. ローカルのワークスペースを選び、右サイドバーで **Session Resources** を開きます。
+3. 右上の **… → Language → 日本語** を選びます。初期表示は英語です。次回からは日本語で開きます。
 
-On the first measurement, the worker detects your Mac’s processor, downloads the matching Rust collector from GitHub Releases, verifies it and caches it for offline use. You don’t need Rust, Xcode or a separate installer.
+初回の計測時に、Mac の CPU に合う計測ツールを [GitHub リリース](https://github.com/KMerdan/orca-project-resources/releases/tag/v0.8.0) から自動でダウンロードします。
+検証後はオフラインでも使えます。Rust や Xcode のインストールは不要です。
 
-**macOS signing.** The builds use ad hoc macOS signatures. The worker checks the [SHA-256 pinned in the plugin](native/collector.json), file size, CPU architecture and code signature. These builds lack Apple Developer ID signing and notarization. If macOS blocks a build, keep system protections enabled and use the [local build instructions](#build-and-verify).
+<a name="explore-the-sidebar"></a>
+<a name="which-process-is-busy"></a>
 
-1. Select a local workspace in Orca. The **Disk** status item starts updating automatically.
-2. Open **Session Resources** in the right sidebar. Allow two samples for CPU and I/O rates to appear.
-3. Use **… → Language** to switch from English to Japanese. Your choice carries over on update.
+## 画面の見方
 
-## Explore the sidebar
-
-### Which process is busy?
-
-Choose **By type** and sort by **Memory** or **CPU**. Expand a group to see its processes. In the sample session below, the agent uses 812 MiB, while three MCP servers together use 344 MiB. Select **TCP ports** to find a listening dev server.
-
-![A terminal session using 1.8 GiB across nine processes, with three MCP servers expanded in the grouped view.](images/session.png)
-
-Check the label above the charts. **Terminal session** means Orca could identify one terminal process tree. **Shared workspace** includes other sessions in this checkout, for example when a native chat has no separate process. Select the label to see why. Remote and unselected workspaces have no readings.
-
-<details>
-<summary>Inspect a CPU spike or trace a process to its workspace</summary>
-
-Select a metric for up to a minute of history, including the peak and average. Open a process for its usage at that moment. A dashed line means the plugin inferred the workspace from an ancestor process. Press **Esc** to go back.
-
-![One minute of CPU history alongside a snapshot of esbuild and its inferred link to the workspace.](images/activity.png)
-
-Readings update about every two seconds while the panel is visible. CPU at 100% means one fully used core. Memory sums the footprints of the processes in scope.
-
-</details>
-
-### Where did the disk space go?
-
-Storage covers the entire checkout, even in **Terminal session** mode. In this example, dependencies occupy 7.5 GiB of the 13 GiB checkout. Of the 10 GiB in external caches, 4 GiB is also linked to other workspaces.
-
-![A 13 GiB workspace, 10 GiB of external cache with 4 GiB shared, and Docker build cache entries marked in use or shared.](images/storage.png)
-
-| Open | What to look for |
+| 調べたいこと | サイドバーでの操作 |
 | --- | --- |
-| **On disk** | Select a rectangle to match it to a category. Dependencies, build outputs, local caches, Git data and other files are all part of the checkout total. |
-| **External cache** | Inspect linked packages, models and tool caches outside the checkout. Hatching marks the shared portion of the total. |
-| **Docker → Read Docker** | Query a running local engine for linked images, containers, volumes and build cache. Check which entries are in use or share layers. |
+| どのプロセスが重いか | 「種類別」で「メモリ」か「CPU」を選び、使用量の多いグループを開きます。[CPU の推移とプロセスの詳細](docs/images/activity-ja.png) |
+| 他のセッションも集計に含まれるか | グラフの上の「端末セッション」か「ワークスペース共有」を選ぶと、集計範囲とその理由がわかります。 |
+| ディスクの空き容量が少ないのはなぜか | 「ディスク」で依存関係やビルド成果物の内訳を確認し、「外部キャッシュ」で他のワークスペースとの共有分を確認します。 |
+| Docker のビルドキャッシュが使用中か | ローカルの Docker を起動した状態で「Docker」→「Docker を取得」を選びます。 |
 
-**Keep the three readings separate.** APFS clones, hard links, shared caches and Docker layers can overlap. The numbers help you decide what to investigate. They cannot predict how much space a deletion would free.
+<a name="where-did-the-disk-space-go"></a>
 
-*All screenshots use the real sidebar with sample data. [View the Japanese interface](images/japanese.png).*
+![ディスクの内訳、外部キャッシュの共有分、Docker のビルドキャッシュを日本語で表示した例](docs/images/storage-ja.png)
 
-## Ask an agent
+ディスクとキャッシュの集計対象はワークスペース全体です。共有ファイルや Docker のレイヤーが重複するため、表示された容量を足しても、削除で空く容量はわかりません。
 
-In **Settings → MCP servers → From plugins**, assign **project-resources** to an agent and workspace. Then try this prompt.
+<a name="ask-an-agent"></a>
 
-> Use Project Resources to rank measured workspaces by space used by dependencies, build outputs and local caches. For the largest one, check for shared caches and stale readings. Leave all files in place.
+## エージェントへの質問例
 
-The `get_disk_cleanup_context` tool reads existing snapshots without starting a scan. From the repository root, you can query the same data with the included shell client.
+Orca の **Settings → MCP servers → From plugins** で `project-resources` を選び、使いたいエージェントとワークスペースに割り当てます。
 
-```sh
-sh skills/project-resources/scripts/project-resources cleanup --workspace "$PWD" --json
-sh skills/project-resources/scripts/project-resources cleanup --all --json
-```
+> Project Resources の計測結果から、ビルド成果物や依存関係、ローカルキャッシュの容量が大きい順にワークスペースを並べてください。上位 3 件について、他のプロジェクトと共有しているものと、計測結果が古いものを教えてください。ファイルは削除しないでください。
 
-Replace `"$PWD"` with the absolute path of a registered workspace to inspect another checkout. `--all` ranks up to 20 measured workspaces and reports coverage gaps. Select a missing workspace in Orca to collect its first reading.
+エージェントはサイドバーと同じ計測結果を使います。問い合わせのたびにディスクをスキャンすることはありません。プラグインには、ファイルの削除、Docker のクリーンアップ、プロセスの停止を行う機能はありません。
 
-The optional [agent skill](skills/project-resources/SKILL.md) tells an agent to consult these snapshots first when you ask about cleanup. Install it separately using the [agent guide](docs/agents.md).
+<a name="privacy-and-controls"></a>
 
-## Privacy and controls
+## 権限とプライバシー
 
-- **Collector download.** GitHub receives a request for one specific build when it is missing. The request contains no workspace paths, process names or measurements. The worker looks in `~/Library/Caches/project-resources` first. Upgrading to a different collector or clearing that cache requires a new download.
-- **Collection.** By default the worker measures the focused workspace while Orca is open, even with the panel closed. Disk updates about every five minutes and linked caches every fifteen. Slow scans increase the interval. Use **Refresh** to measure sooner or **Cancel** to skip a scan. A `~` on **Disk** marks an old or incomplete reading. Choose **Background measurements → Sidebar only** to limit collection, or pause sampling in the panel. The plugin queries Docker only on request.
-- **Agent access.** **Share disk snapshots with local agents** is on by default. Any process running as your macOS user can query paths and usage through the local socket. Agents can include those results in model requests. Turn sharing off to disconnect clients and disable both MCP and the CLI. Quitting Orca or disabling the plugin clears in-memory readings.
-- **Permissions.** Orca runs the trusted worker with your account’s access. It requests `workspace:read`, `agent:read` and `settings:own`. It reads process metadata and checks a limited set of lockfiles, configuration, source snippets, indexes and manifests for cache references. It skips chat history, terminal output, process environments and model weights.
-- **Export.** **… → Export JSON with workspace path** can include workspace paths, model names and container names. Review it before sharing.
+- プラグインはログイン中のユーザー権限で動作し、ワークスペースやターミナルの情報、エージェントの状態を読み取ります。プラグイン自身の設定を保存する権限も求めます。
+- 初期設定では、サイドバーを閉じていても選択中のワークスペースを計測します。「バックグラウンド計測」を「サイドバーのみ」に変更できます。
+- ローカルエージェントとの共有は初期設定でオンです。同じ macOS ユーザーで動くアプリもパスや使用量を取得できます。エージェントが計測結果をモデルに送信する場合があります。
+- 共有を止めるには「ローカルエージェントに使用量を共有」をオフにします。
 
-<details>
-<summary>Advanced settings and measurement limits</summary>
+[収集する情報と共有範囲](docs/README.ja.md#権限とプライバシー) · [English privacy guide](docs/README.en.md#privacy-and-controls) · [隐私与权限](docs/README.zh-CN.md#隐私与权限)
 
-Orca supplies the list of local projects and workspaces. These optional JSON mappings refer only to existing projects.
+<a name="build-and-verify"></a>
 
-| Setting | Example |
-| --- | --- |
-| Extra paths | `{"~/Builds/product":"~/Code/product"}` adds an external path to aggregate project accounting. The sidebar still scans only the current checkout. |
-| Model links | `{"~/.cache/huggingface/hub#team%2Fmodel":["/Users/me/Code/product"]}` uses the store location and URL-encoded model identifier. |
-| Docker links | `{"build:example-id":["/Users/me/Code/product"]}` also accepts complete image, volume and container IDs with their type prefixes. |
+## ビルドと検証
 
-Disk measurements skip other volumes, symlinks and registered nested roots. Cache references indicate possible use. Unmatched entries may reflect missing evidence. Docker matches can come from Compose paths, mounts, references, build contexts and manual links.
+v0.8.0 の計測ツールはアドホック署名です。Apple Developer ID による署名と Apple の公証は受けていません。macOS が実行をブロックした場合は、保護機能を有効にしたまま[手元の Mac でビルド](docs/README.ja.md#ビルドと検証)してください。
 
-The JSON export omits the process list. In schema 4, `workspace.cache` contains external caches and `workspace.disk.groups[4]` holds local cache metrics.
+[Build and verify](docs/README.en.md#build-and-verify) · [构建与验证](docs/README.zh-CN.md#构建与验证) · [検証結果](docs/verification.md) · [リリース手順](docs/collectors.md)
 
-</details>
+<a name="license"></a>
 
-## Build and verify
+## ライセンス
 
-For a local build with the collector included, use a Mac with Xcode Command Line Tools, Rust 1.88+, Node.js 24 and the Orca CLI. From the repository root, run
-
-```sh
-make package
-orca plugin install "$PWD/dist/project-resources" --environment local --json
-```
-
-This folder installation runs the bundled collector without downloading one. The build also creates an archive for your architecture in `dist/`. To verify both, run `(cd dist && shasum -a 256 -c SHA256SUMS)`. Cargo uses a temporary target directory unless you set `CARGO_TARGET_DIR`.
-
-For development, install the pinned test dependencies and provide Playwright Chromium or set `CHROME_PATH` to a local Chrome executable.
-
-```sh
-npm ci --ignore-scripts --no-audit --no-fund
-make types
-make lint typecheck check
-node scripts/panel-check.mjs
-make gallery
-```
-
-[Collector CI and releases](docs/collectors.md) · [Verification](docs/verification.md) · [Architecture (中文)](docs/architecture.md) · [Marketplace materials](docs/marketplace.md)
-
-## License
-
-Copyright 2026 Project Resources contributors. Project Resources is licensed under the [Apache License, Version 2.0](LICENSE) (`Apache-2.0`).
-
-See [NOTICE](NOTICE) for credits. [Worktree Load](third_party/Worktree-Load.LICENSE) and the [Rust dependencies](third_party/Rust.LICENSES) retain their own licenses.
+Copyright 2026 Project Resources contributors · [Apache License 2.0](LICENSE) · [クレジット](NOTICE) · [Worktree Load](third_party/Worktree-Load.LICENSE) · [Rust の依存ライブラリ](third_party/Rust.LICENSES)
