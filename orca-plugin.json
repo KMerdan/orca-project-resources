@@ -2,10 +2,10 @@
   "manifestVersion": 2,
   "id": "project-resources",
   "name": "Project Resources",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "license": "Apache-2.0",
   "repository": "https://github.com/KMerdan/orca-project-resources",
-  "description": "See which processes use CPU and memory in your Orca workspace. Check disk usage, shared caches and Docker before cleaning up.",
+  "description": "セッションのCPU・メモリ使用量と、ワークスペースのディスク使用量を表示。初回にGitHubから計測ツールを取得します。Track processes, disk usage and shared caches on macOS.",
   "icon": "images/icon.png",
   "cover": {
     "path": "images/cover.png",
