@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 .PHONY: all check test types typecheck package bench ui gallery lint disk-bench cache-bench
-all: src/native-id.ts
+all: bin/probe.sha256
 
 bin/probe: native/Cargo.toml native/Cargo.lock native/build.rs $(wildcard native/src/*.rs) scripts/native.sh
 	sh scripts/native.sh build
@@ -8,8 +8,8 @@ bin/probe: native/Cargo.toml native/Cargo.lock native/build.rs $(wildcard native
 lint:
 	sh scripts/native.sh lint
 
-src/native-id.ts: bin/probe
-	@printf "export const expected = '%s'\n" "$$(shasum -a 256 $< | cut -d' ' -f1)" > $@
+bin/probe.sha256: bin/probe
+	@shasum -a 256 $< | cut -d' ' -f1 > $@
 
 types:
 	orca plugin types . --json

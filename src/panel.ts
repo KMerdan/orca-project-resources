@@ -54,6 +54,11 @@ const reasons={
   unverified:'Session identity is uncertain. Showing workspace totals.'
 } as const
 const messages={
+  preview:'This preview needs the local build. Run make package in the repository and install dist/project-resources.',
+  unsupported:'Project Resources requires macOS 13 or later on Apple silicon or Intel.',
+  installing:'Downloading and verifying the matching collector from GitHub…',
+  offline:'Could not reach the GitHub release. Retrying automatically in a minute.',
+  integrity:'The collector could not be verified. No collector was started.',
   none:'Select a local workspace in Orca.',
   missing:'No local directory matched. Refresh to try again.',
   remote:'Remote workspaces cannot be measured locally.',
@@ -412,7 +417,9 @@ button('export').onclick=async()=>{
 // Clear both visible and collapsed data before awaiting another workspace.
 // Late samples, port lookups and scans must never paint into the new view.
 let empty:Message|''='Reading workspace…'
+let interval=2000
 function reset(message:Message|'') {
+  interval=2000
   empty=message
   view=undefined
   clearTimeout(scheduled)
@@ -449,6 +456,8 @@ function reset(message:Message|'') {
 function display(s:Current) {
   if (s.state!=='ready') {
     reset(messages[s.state])
+    if (['integrity','preview','unsupported'].includes(s.state)) interval=0
+    if (s.state==='offline') interval=60000
     text('state',paused?tr('Paused'):tr('Waiting'))
     return
   }
@@ -508,7 +517,7 @@ async function tick(refresh=false) {
   } finally {
     if (request===sampling) {
       sampling=undefined
-      if (!paused && !document.hidden) timer=setTimeout(()=>void tick(),2000)
+      if (!paused && !document.hidden && interval) timer=setTimeout(()=>void tick(),interval)
     }
   }
 }

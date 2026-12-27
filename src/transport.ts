@@ -1,31 +1,14 @@
 // Typed pipe to our own signed, hash-pinned Rust executable. No shell or PATH lookup.
 import { execFile, spawn } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { constants } from 'node:fs'
-import { open } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { expected } from './native-id.ts'
+import { collector } from './collector.ts'
+export { verify } from './collector.ts'
 
 const run = promisify(execFile)
-const binary = fileURLToPath(new URL('../bin/probe', import.meta.url))
 const options = { cwd:'/', env:{PATH:'/usr/bin:/bin:/usr/sbin:/sbin',LC_ALL:'C'} }
 const maxFrame = 4 << 20
-export async function verify(path:string, digest:string) {
-  const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
-  try {
-    const st = await file.stat()
-    if (!st.isFile() || st.size > 1024 * 1024 || (st.mode & 0o022) || !(st.mode & 0o100) ||
-        createHash('sha256').update(await file.readFile()).digest('hex') !== digest)
-      throw Error('Probe integrity or permission check failed. Rebuild the plugin.')
-  } finally { await file.close() }
-}
-async function check() {
-  if (process.platform !== 'darwin') throw Error('Requires macOS')
-  await verify(binary,expected)
-}
 export async function probe<T>(args:string[], signal?:AbortSignal, timeout=2000):Promise<T> {
-  await check()
+  const binary = await collector.binary()
   const result = await run(binary,args,{...options,signal,timeout,maxBuffer:maxFrame})
   return JSON.parse(result.stdout) as T
 }
@@ -36,7 +19,7 @@ export type Channel<T> = {
   read(signal?:AbortSignal):Promise<T>
 }
 export async function connect<T>(mode:'live'|'scan'|'catalog', config:unknown):Promise<Channel<T>> {
-  await check()
+  const binary = await collector.binary()
   const first = JSON.stringify(config)+'\n'
   if (Buffer.byteLength(first)>maxFrame) throw Error('Directory index too large')
   const child = spawn(binary,[mode],{...options,stdio:['pipe','pipe','ignore']})

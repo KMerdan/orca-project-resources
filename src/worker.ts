@@ -9,6 +9,7 @@ import { empty, projectGroups, type Group, type Frame } from './metrics.ts'
 import { docker } from './docker.ts'
 import { sampler, type Ports } from './probe.ts'
 import { probe, type Channel } from './transport.ts'
+import { collector, CollectorError } from './collector.ts'
 import { classify } from './worktree-load.ts'
 import { contextId, filterCaches, filterDocker, locate, sessionResolver, workspaceCatalog,
   type ScopeState, type Workspace } from './current.ts'
@@ -111,7 +112,7 @@ export default function activate(api: OrcaWorkerApi, live=false) {
     disks.clear()
     recent.clear()
   }
-  dispose = ()=>{service?.stop();invalidate()}
+  dispose = ()=>{service?.stop();if(live)collector.cancel();invalidate()}
   api.settings.onDidChange(change => {
     if (change.key === 'bindings') invalidate()
     if (change.key === 'dockerBindings') {dockerRevision++;inventory.forget('docker')}
@@ -185,6 +186,7 @@ export default function activate(api: OrcaWorkerApi, live=false) {
       const context=await api.host.call('workspace.readContext',undefined,{signal})
       if (!context) return unavailable('none')
       if (!context.workspaceId) return unavailable('missing')
+      if (collector.installing()) return unavailable('installing')
       const stamp=contextId(context)!
       const {catalog:all,latest:reading}=await sample(!!input.refresh ||
         !workspaces.some(w=>w.id===context.workspaceId))
@@ -210,8 +212,9 @@ export default function activate(api: OrcaWorkerApi, live=false) {
         branch:context.branch || workspace.branch || '',mode:reason?'workspace':'session',reason,load:group.load,
         partial:reading.frame.truncated || group.tasks.length<group.load.count,
         tasks:group.tasks.map(({start,ppid,parentStart,sid,...t})=>({...t,kind:classify(t.name)}))}
-    } catch {
+    } catch (error) {
       signal.throwIfAborted()
+      if (error instanceof CollectorError) return unavailable(error.problem)
       return unavailable('unavailable')
     }
   })

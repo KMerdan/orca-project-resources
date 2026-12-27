@@ -5,6 +5,7 @@ import { promisify } from 'node:util'
 import { homedir } from 'node:os'
 import { resolve } from 'node:path'
 import type { Catalog } from './catalog.ts'
+import type { Problem } from './collector.ts'
 import type { CacheSnapshot } from './cache.ts'
 import type { Docker } from './docker.ts'
 import { terminalStart, terminalGroup, type Group } from './metrics.ts'
@@ -12,7 +13,7 @@ import { terminalStart, terminalGroup, type Group } from './metrics.ts'
 export type Workspace=HostMethods['workspace.list']['result']['workspaces'][number]
 export type Context=NonNullable<HostMethods['workspace.readContext']['result']>
 export type Reason='multiple'|'no-terminal'|'unverified'|'incomplete'
-export type ScopeState={state:'none'|'remote'|'missing'|'unavailable'}
+export type ScopeState={state:'none'|'remote'|'missing'|'unavailable'|Problem}
 export type LocalWorkspace={state:'local';workspace:Workspace;root:string}
 export function locate(context:Context|null,workspaces:Workspace[],catalog:Catalog):LocalWorkspace|ScopeState {
   if (!context) return {state:'none'}

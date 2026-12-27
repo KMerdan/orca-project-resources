@@ -3,7 +3,7 @@ name: Build collectors
 on:
   push:
     branches: [main]
-    paths-ignore: ['docs/**', 'images/**', '**.md', 'native/collector.json']
+    paths-ignore: ['native/collector.json']
   pull_request:
     paths-ignore: ['docs/**', 'images/**', '**.md']
   workflow_dispatch:
@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-26, arch: arm64, cpu: arm64 }
+          - { os: macos-15, arch: arm64, cpu: arm64 }
           - { os: macos-26-intel, arch: x64, cpu: x86_64 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,6 +45,8 @@ jobs:
           xcrun vtool -show-build bin/probe | grep -E 'minos 13\.0$'
       - name: Exercise the Rust collector, background worker, MCP and CLI
         run: |
+          node --test tests/collector.test.ts
+          node scripts/check-delivery.mjs --fixture
           node scripts/package.mjs
           node scripts/check-archive.mjs
       - name: Stage the tested collector

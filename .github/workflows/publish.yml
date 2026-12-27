@@ -1,0 +1,75 @@
+name: Publish collector prerelease
+
+# Promote an already tested pair from main. No code from pull request runs,
+# no compilation at release time, and no Orca marketplace tag or topic.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: collector-prerelease
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'KMerdan/orca-project-resources'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Select a successful main build of this exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          query="branch=main&head_sha=$GITHUB_SHA&status=success&per_page=10"
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/collectors.yml/runs?$query" \
+            --jq '[.workflow_runs[] | select((.event == "push" or .event == "workflow_dispatch") and .head_repository.full_name == "KMerdan/orca-project-resources")][0].id // empty')
+          if [[ -z "$run" ]]; then
+            echo '::error::Wait for Build collectors to pass on the current main commit.'
+            exit 1
+          fi
+          gh run download "$run" --name collectors --dir release
+          mkdir checked
+          cp release/project-resources-probe-darwin-{arm64,x64} checked/
+          node scripts/collector-index.mjs checked "$GITHUB_SHA"
+          cmp checked/collector.json release/collector.json
+          cmp checked/SHA256SUMS release/SHA256SUMS
+          echo "CI_RUN=$run" >> "$GITHUB_ENV"
+      - name: Publish the tested artifacts and verify both public downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="collector-$GITHUB_SHA"
+          url="https://github.com/$GITHUB_REPOSITORY"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Project Resources collectors · ${GITHUB_SHA:0:12}" \
+              --notes "Native macOS 13+ preview for Apple silicon and Intel. The plugin selects the matching file automatically. These builds have ad hoc code signatures and are not Apple notarized. [CI run]($url/actions/runs/$CI_RUN) · [License and credits]($url/blob/$GITHUB_SHA/NOTICE)" \
+              checked/* LICENSE NOTICE third_party/Worktree-Load.LICENSE third_party/Rust.LICENSES
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          mkdir public
+          for file in collector.json SHA256SUMS project-resources-probe-darwin-{arm64,x64}; do
+            curl --proto '=https' --proto-redir '=https' -fsSL --max-time 45 --retry 4 --retry-all-errors \
+              "$url/releases/download/$tag/$file" -o "public/$file"
+            cmp "checked/$file" "public/$file"
+          done
+          (cd public && sha256sum -c SHA256SUMS)
+          echo "[Collector prerelease]($url/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Pin the verified downloads in the plugin
+        run: |
+          set -euo pipefail
+          cp checked/collector.json native/collector.json
+          git add -- native/collector.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Pin the macOS collectors from ${GITHUB_SHA:0:12}" -- native/collector.json
+          git push origin HEAD:refs/heads/main

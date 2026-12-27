@@ -18,10 +18,11 @@ const allow = [
   skill+'/SKILL.md',skill+'/agents/openai.yaml',client,'bin/project-resources',
   'orca-plugin.json','images/icon.png','bin/probe',
   'LICENSE','NOTICE','third_party/Worktree-Load.LICENSE','third_party/Rust.LICENSES',
-  ...['protocol.ts','main.ts','agent.ts','background.ts','inventory.ts','current.ts','pnpm.ts','cache.ts','evidence.ts','catalog.ts','docker.ts','disk.ts','metrics.ts','native-id.ts','panel.css','panel.html','panel.ts','language.ts','visuals.ts','draw.ts','processes.ts',
+  ...['protocol.ts','main.ts','agent.ts','background.ts','inventory.ts','current.ts','pnpm.ts','cache.ts','evidence.ts','catalog.ts','docker.ts','disk.ts','metrics.ts','native-id.ts','collector.ts','panel.css','panel.html','panel.ts','language.ts','visuals.ts','draw.ts','processes.ts',
     'probe.ts','scope.ts','transport.ts','worker.ts','worktree-load.ts'].map(f => 'src/'+f.replace(/\.ts$/,'.mjs'))
 ]
-assert(readFileSync('src/native-id.ts','utf8').includes(sha('bin/probe')),'hash mismatch')
+const digest = sha('bin/probe')
+assert.equal(readFileSync('bin/probe.sha256','utf8').trim(),digest,'hash mismatch')
 execFileSync('/usr/bin/codesign',['--verify','--strict','bin/probe'])
 for (const sub of ['dist',directory,...folders.map(f => join(directory,f))]) {
   try { mkdirSync(sub) } catch (e) { if (e.code !== 'EEXIST') throw e }
@@ -37,7 +38,9 @@ for (const path of allow) {
   const source = path==='bin/project-resources'?client:path.replace(/\.mjs$/,'.ts')
   assert(lstatSync(source).isFile(),source)
   const target = join(directory,path)
-  if (path.endsWith('.mjs')) {
+  if (path === 'src/native-id.mjs') {
+    writeFileSync(target,`export const bundled = '${digest}'\nexport const release = null\n`)
+  } else if (path.endsWith('.mjs')) {
     const js = stripTypeScriptTypes(readFileSync(source,'utf8'),{mode:'transform'})
     writeFileSync(target,js.replace(/(from ['"]\.\/[\w-]+)\.ts(['"])/g,'$1.mjs$2'))
   } else if (path === 'orca-plugin.json') {
