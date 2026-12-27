@@ -1,0 +1,18 @@
+{
+  "projects": 8,
+  "roots": 58,
+  "completed": 8,
+  "visited": 58,
+  "files": 2949906,
+  "allocated": 212883738624,
+  "exclusive": 70790787072,
+  "errors": 0,
+  "unknown": 0,
+  "mounts": 0,
+  "requests": 115,
+  "maxRequestMs": 934,
+  "rechecked": 1,
+  "initialRoots": 57,
+  "durationMs": 60044,
+  "cached": 8
+}

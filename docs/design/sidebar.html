@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Project Resources · Orca 侧栏设计对比</title>
+<style>
+* {box-sizing:border-box}
+:root {
+ color-scheme:dark;
+ --canvas:#101216;--pane:#1a1d22;--surface:#22262c;--raised:#303640;--text:#edf0f4;--secondary:#b4bbc6;--muted:#a2abb8;--line:#343942;
+ --mint:#60dbbd;--blue:#92b9ff;--gold:#f3bc77;--lilac:#c5a4fa;--gray:#96a0b0;
+ --rail:380px;--wash:color-mix(in srgb,var(--mint) 10%,transparent);
+ font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans",sans-serif;
+ -webkit-font-smoothing:antialiased;
+}
+:root.light {color-scheme:light;--canvas:#f0f2f5;--pane:#fff;--surface:#f3f5f7;--raised:#e4e8ee;--text:#18202b;--secondary:#465261;--muted:#54606d;--line:#dfe4e9;--mint:#08785f;--blue:#305fba;--gold:#935411;--lilac:#8051bd;--gray:#697483}
+body,h1,h2,h3,p,figure {margin:0}
+body {color:var(--text);background:var(--canvas);padding:36px 24px 48px}
+main {max-width:900px;margin:auto}
+main>header {margin-bottom:22px}
+.brand {display:flex;align-items:center;gap:9px;font-size:13px;font-weight:620;color:var(--secondary)}
+.brand svg {color:var(--mint);width:20px;height:20px}
+.brand small {margin-left:auto;font-size:12px;font-weight:460;color:var(--muted)}
+h1 {font-size:clamp(24px,4vw,32px);letter-spacing:-.035em;line-height:1.3;margin:17px 0 6px}
+main>header p,main>footer {color:var(--secondary);font-size:14px}
+button,select {font:inherit;color:inherit;background:none;cursor:pointer;border:none;padding:0}
+button {transition:scale .1s cubic-bezier(.2,0,0,1);display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:28px;border-radius:6px}
+button:active {scale:.96}
+button:hover,select:hover {background:var(--raised)}
+:focus-visible {outline:2px solid var(--blue);outline-offset:1px}
+svg {width:16px;height:16px;stroke:currentColor;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.controls,.seg,.row {display:flex;align-items:center;gap:8px}
+.controls {flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13px;gap:10px}
+.seg,.controls select,.controls>button {border-radius:8px;background:var(--surface);padding:3px;color:var(--secondary)}
+.controls select,.controls>button {padding:5px 9px;min-height:34px}
+.controls>button:hover {background:var(--raised)}
+.seg {gap:2px}
+.seg button {padding:3px 10px;border-radius:5px}
+.seg [aria-pressed=true] {color:var(--text);background:var(--raised);box-shadow:0 1px 3px #0001}
+.flex {flex:1}
+.pair {display:flex;align-items:flex-start;flex-wrap:wrap;justify-content:space-evenly;gap:32px 24px;padding:24px 0 28px}
+figure {width:min(var(--rail),100%)}
+figcaption {margin-bottom:14px}
+figcaption h2 {font-size:18px;display:flex;align-items:center;gap:9px;font-weight:620}
+figcaption b {font-size:14px;color:var(--muted);font-weight:600}
+figcaption small {color:var(--mint);font-size:12px;font-weight:500}
+figcaption p,figure>p {color:var(--secondary);font-size:13px;margin-top:5px}
+figure>p {margin-top:12px}
+.panel {height:640px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--raised) transparent;container-type:inline-size;
+ background:var(--pane);box-shadow:0 0 0 1px var(--line),0 8px 22px #0001;border-radius:12px;
+ font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}
+.panel:lang(ja) {line-break:strict}
+.panel button {text-align:left}
+.panel .heading {position:sticky;top:0;background:var(--pane);z-index:1;padding:12px 12px 8px 15px}
+.heading h3 {display:flex;align-items:center;gap:7px;font-weight:640;font-size:17px;letter-spacing:-.02em}
+.heading h3 svg {color:var(--secondary);width:17px;height:17px}
+.minor {color:var(--muted);font-size:11px}
+.ico {width:28px;height:28px;flex:none}
+.heading .row {gap:4px}
+.branch {color:var(--muted);font-size:11px;gap:4px!important;margin:1px 0 0 1px}
+.branch svg {height:13px;width:13px}
+.live {color:var(--mint);font-size:11.5px;gap:6px;padding:2px 6px}
+.dot {width:7px;height:7px;border-radius:50%;display:inline-block;background:currentColor;flex:none}
+.live svg {width:14px;height:14px;margin-left:1px}
+.live.paused,.warning {color:var(--gold)}
+.panel section {padding:9px 12px 10px;border-top:1px solid var(--line)}
+.panel section.hero {padding-top:0;border:0}
+.between {display:flex;justify-content:space-between;align-items:center;gap:5px}
+.scope {color:var(--mint);padding:2px 4px;gap:5px;font-weight:520}
+.scope svg {width:14px;height:14px}
+.scope.shared {color:var(--gold)}
+.hint {margin:0 4px 5px;font-size:11.5px;color:var(--secondary)}
+.metrics {display:grid;grid-template-columns:1.08fr .88fr 1.04fr;gap:12px;margin:6px 3px 2px}
+.metric {display:block;width:100%;min-width:0}
+.metric span {font-weight:460;font-size:11.5px;color:var(--secondary)}
+.metric strong {display:block;font-size:clamp(18px,5.8cqi,22px);line-height:1.35;letter-spacing:-.04em;white-space:nowrap;font-weight:600}
+.metric small {font-size:12px;letter-spacing:-.01em;font-weight:480;margin-left:3px;color:var(--secondary)}
+.metric svg {height:29px;width:100%;margin-top:4px;display:block;overflow:visible}
+.topline {font-size:13px;font-weight:590;min-height:29px;padding:0 3px}
+.topline .minor {font-weight:450;gap:4px}
+.topline svg {width:14px;height:14px}
+.store {width:100%;display:grid;grid-template-columns:24px 1fr auto 13px;gap:7px;justify-items:start;align-items:center;padding:6px 3px}
+.store>svg:first-child {color:var(--secondary);height:18px;width:18px;margin-left:2px}
+.store>span {display:block;font-size:12.5px;font-weight:490}
+.store>span.val {text-align:right;justify-self:end;font-weight:560;white-space:nowrap;font-size:13px}
+.store small {display:block;font-weight:420;margin-top:1px}
+.store .val small {font-size:10.5px}
+.store+.store {margin-top:1px}
+.arr {width:14px;height:14px;color:var(--muted)}
+.store.docker {padding-block:5px}
+.store.docker .val {color:var(--secondary);font-size:11.5px;font-weight:450}
+.compact {display:grid;grid-template-columns:1fr 1.3fr 1fr;margin:3px 0 4px;gap:5px}
+.compact button {display:block;background:var(--surface);padding:7px 8px}
+.compact button:hover {background:var(--raised)}
+.compact strong {display:block;font-weight:580;font-size:13px;white-space:nowrap;margin-top:3px;letter-spacing:-.015em}
+.compact small {display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--secondary)}
+.compact .arr {width:11px}
+.panel .seg {font-size:11px;font-weight:500;padding:2px;margin-right:-2px;border-radius:7px}
+.panel .seg button {min-height:25px;padding:2px 8px}
+.listhead,.process {display:grid;grid-template-columns:minmax(0,1fr) 73px 52px 13px;gap:4px;align-items:center;width:100%;padding:0 3px}
+.listhead {color:var(--muted);font-size:11px;margin:3px 0 1px}
+.listhead button {justify-content:flex-end}
+.listhead [aria-pressed=true] {color:var(--mint)}
+.listhead svg {width:11px;height:11px}
+.process {min-height:35px;font-size:12px}
+.process>span:first-child {display:flex;align-items:center;gap:8px;min-width:0}
+.process .val {text-align:right;font-variant-numeric:tabular-nums}
+.process .name {font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.process .badge {background:var(--raised);font-size:10px;color:var(--secondary);padding:1px 4px;border-radius:4px}
+.process .arr {justify-self:end}
+.stack {display:flex;gap:2px;overflow:hidden;border-radius:3px;height:6px;margin:8px 3px 4px}
+.stack i {height:100%;border-radius:1px}
+.children {background:var(--surface);border-radius:7px;padding:2px 0}
+.children .process {min-height:31px;font-size:11.5px}
+.children .process>span:first-child {padding-left:14px}
+.actions {margin-top:5px}
+.actions button,.link {font-size:11.5px;color:var(--secondary);padding:3px 5px}
+.actions button:first-child,.link {color:var(--mint)}
+.actions svg {width:14px;height:14px}
+.detailBar {padding:11px 14px;border-bottom:1px solid var(--line);min-height:52px}
+.detailBar button {color:var(--secondary);padding:0 4px 0 0}
+.detailBar .minor {white-space:nowrap}
+.panel .detail {padding:19px 16px;border:0}
+.detail h3 {font-size:18px;font-weight:610;line-height:1.3;letter-spacing:-.02em;overflow-wrap:anywhere;margin:6px 0 4px}
+.detail p {color:var(--secondary);line-height:1.65;margin:6px 0 14px}
+.detail b {font-weight:590}
+.detail .big {font-size:25px;letter-spacing:-.03em;font-weight:600}
+.detail .box {padding:12px;border-radius:9px;background:var(--surface);margin:14px 0;overflow-wrap:anywhere}
+.detail .box p {margin:6px 0 0}
+.detail .entry {padding:10px 0;border-bottom:1px solid var(--line);gap:12px}
+.detail .entry span:last-child {text-align:right;font-weight:520}
+.detail .entry span:first-child {color:var(--secondary)}
+.detail .foot {margin-top:16px;color:var(--muted);font-size:11.5px}
+.detail .cta {background:var(--wash);color:var(--mint);padding:6px 12px;font-weight:530}
+.detail .cta:hover {background:var(--raised)}
+.detail .trend {width:100%;height:96px;margin:18px 0 4px;overflow:visible}
+.detail code {color:var(--secondary);font-size:11.5px;overflow-wrap:anywhere}
+footer {border-top:1px solid var(--line);padding-top:18px;line-height:1.75}
+footer strong {color:var(--text)}
+footer p+p {margin-top:9px}
+#B .heading .branch {display:none}
+#B .heading {padding-bottom:5px}
+#B .metrics {margin-top:3px}
+#B .process {min-height:30px}
+#B .children .process {min-height:28px}
+#B .processes {padding:8px 12px 6px}
+#B .storage {padding-block:6px 7px}
+#B .storage .compact {margin-bottom:1px}
+#B .actions {margin-top:2px}
+#B .stack {margin-top:6px}
+.process .minor {font-size:10.5px}
+@container (max-width:340px) {
+ .panel section {padding-inline:10px}
+ .store {grid-template-columns:19px minmax(0,1fr) auto 12px;gap:5px}
+ .store small {font-size:10.5px}
+ .compact {gap:4px}
+ .compact button {padding:6px}
+ .compact small {font-size:10.5px}
+ .compact strong {font-size:12px}
+ .compact .arr {display:none}
+ .metrics {gap:9px}
+ .listhead,.process {grid-template-columns:minmax(0,1fr) 63px 42px 11px;gap:3px}
+ .process .badge {display:none}
+ .process>span:first-child {gap:5px}
+ .children .process>span:first-child {padding-left:10px}
+ .topline {font-size:12.5px}
+ .hero>.between>.minor {font-size:10.5px}
+ .heading .row {gap:3px}
+}
+@media (max-width:740px) {
+ body {padding:20px 12px}
+ .controls {gap:6px}
+ .controls .flex {display:none}
+ .controls .seg button {padding-inline:7px}
+ .pair {padding-top:18px}
+ h1 {font-size:25px}
+ .brand small {font-size:11px}
+}
+@media (prefers-reduced-motion:reduce) {button {transition:none}button:active {scale:1}}
+
+/* The current scope and its recent readings */
+.panel {--geo:#8498bc;--empty:color-mix(in srgb,var(--muted) 15%,transparent)}
+.panel .heading {padding-top:9px;padding-bottom:4px}
+.heading h3 svg,.topline svg {stroke-width:1.8}
+.heading .branch {margin:0 0 0 6px;max-width:32%;overflow:hidden;white-space:nowrap;display:flex}
+.heading .branch span {overflow:hidden;text-overflow:ellipsis}
+.heading .branch svg {min-width:13px}
+.panel section.hero {padding-bottom:10px}
+.miniTrend {display:grid;grid-template-columns:99px 1fr;align-items:center;gap:10px;margin:3px 4px 0}
+.ring {display:grid;position:relative;width:98px;height:98px;text-align:center!important;border-radius:50%}
+.ring>svg {position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);stroke:none;stroke-linecap:butt}
+.ring output {display:grid;justify-items:center;gap:0;min-width:0}
+.ring strong {font-size:18px;font-weight:600;letter-spacing:-.04em;line-height:1.2}
+.ring small {font-size:10.5px;color:var(--secondary)}
+.ring .key {font-size:10px;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ring .dim {opacity:.24}
+.miniTrend .metric {display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 5px;padding:1px 4px}
+.miniTrend .metric+.metric {margin-top:1px}
+.miniTrend .metric strong {font-size:16px}
+.miniTrend .metric svg {grid-column:1/-1;height:19px;margin:0 0 1px}
+.miniTrend .metric small {font-size:11px}
+.metric:focus-visible,.process:focus-visible {outline-offset:-1px}
+.panel section.storage {padding-top:7px;padding-bottom:6px}
+.storageRows .strip,.storageRows .store.docker {width:100%;padding:4px 3px 5px}
+.strip {display:block}
+.strip+.strip {margin-top:3px}
+.stripTop {display:flex;align-items:center;gap:6px;font-weight:520}
+.stripTop .age {color:var(--muted);font-size:10.5px;font-weight:430}
+.stripTop svg {width:15px;height:15px;color:var(--secondary)}
+.stripTop b {font-weight:610;font-size:13px;line-height:1.4}
+.track,.legend {display:flex;align-items:center;justify-content:space-between}
+.track {width:100%;height:8px;border-radius:3px;overflow:hidden;gap:2px;margin:6px 0 4px;background:var(--pane)}
+.track i {height:100%;display:block;background:var(--geo)}
+.track i.segment {background:var(--mint)}
+.track i.hatch,.swatch.hatch,.wideBlock.hatch {background:repeating-linear-gradient(125deg,var(--gold) 0 3px,color-mix(in srgb,var(--gold) 52%,var(--pane)) 3px 5px)}
+.track.pending {background:var(--empty)}
+.legend {font-weight:430;color:var(--secondary);font-size:11px}
+.legend>span,.marker {display:flex;align-items:center;gap:5px}
+.swatch {width:8px;height:8px;background:var(--geo);display:inline-block;border-radius:2px;flex-shrink:0}
+.swatch.segment {background:var(--mint)}
+.storageRows .store.docker {grid-template-columns:16px 1fr auto 14px;margin-top:3px;gap:5px;padding-block:3px}
+.storageRows .store.docker svg:first-child {width:15px;height:15px;margin:0}
+.storageRows .store.docker span {font-size:12px}
+.panel section.processes {padding-top:7px}
+.process {position:relative;min-height:34px}
+.process .bars {display:flex;flex-direction:column;align-items:stretch;gap:4px}
+.bars .who {display:flex;gap:6px;align-items:center;min-width:0}
+.bars .meter {height:3px;width:97%;background:var(--empty);border-radius:2px;overflow:hidden}
+.meter i {display:block;height:100%;background:var(--c);border-radius:2px}
+.process .val {font-size:11.8px;white-space:nowrap}
+#B .processes {padding-top:4px;padding-bottom:3px}
+#B .process {min-height:32px}
+#B .children .process {min-height:27px}
+#B .listhead {margin:0 0 1px}
+#B .actions {margin-top:1px}
+#B .storage {padding-block:3px 6px}
+#B .heading {padding-bottom:2px}
+#B .hero {padding-bottom:7px}
+#B .topline {min-height:27px}
+#B .compact button {padding-block:5px}
+#B .compact {margin-top:1px}
+.panel .topline {gap:2px}
+.panel .listhead .minor {font-size:10px}
+.panel .process .who .frac {margin-left:auto;padding-right:4px;font-size:10.5px;font-weight:440;color:var(--secondary)}
+.panel .procKey {font-size:11px;color:var(--muted)}
+.listhead>span {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.panel .seg [aria-pressed=true] {font-weight:550}
+.panel .branch {padding-right:1px}
+.panel .process .barShare {display:flex;align-items:center;justify-content:flex-end;min-width:0}
+@container (max-width:348px) {
+ .heading .branch {display:none}
+ .panel .process .name {font-size:11.5px}
+ .panel .process .who .frac {font-size:10px}
+ .panel .process .val {font-size:11.3px}
+ .miniTrend {gap:7px;margin-inline:3px;grid-template-columns:93px 1fr}
+ .ring {height:92px;width:92px}
+ .miniTrend .metric {padding-inline:2px}
+ .miniTrend .metric span {font-size:10.5px}
+ .miniTrend .metric strong {font-size:15px}
+ #B .processes {padding-inline:10px}
+ .stripTop .age {font-size:10px}
+ .legend {font-size:10.5px}
+ .listhead,.process {grid-template-columns:minmax(0,1fr) 65px 41px 12px}
+}
+@container (max-width:300px) {
+ .panel .process .who .frac {display:none}
+ .panel .minor {font-size:10px}
+ .miniTrend .metric span {font-size:10px}
+ .miniTrend .metric strong {font-size:14px}
+ .miniTrend .metric strong small {font-size:10px}
+ .miniTrend {gap:4px;grid-template-columns:86px 1fr}
+ .miniTrend .ring {width:86px;height:86px}
+ .stripTop .age {display:none}
+}
+
+.process>span.bars:first-child {align-items:stretch;gap:3px}
+.process .bars .who {text-align:left}
+.panel .detail {padding:14px 16px}
+.detail p {margin:4px 0 10px}
+.detail .entry {padding:8px 0}
+.detail .rowDetail {display:flex;align-items:center;justify-content:space-between;gap:5px}
+.detail .summaryValue {font-size:23px;font-weight:590;letter-spacing:-.04em}
+.detail .fact {color:var(--secondary);font-size:11.5px;display:flex;gap:5px;align-items:center}
+.detail .fact svg {height:14px;width:14px}
+.detail .subhead {margin-top:19px;display:flex;align-items:center;gap:7px;font-weight:610;font-size:13px}
+.detail .subhead .minor {font-weight:420}
+.detail .diagram {display:grid;grid-template-rows:11fr 2fr;gap:3px;height:184px;margin:12px 0}
+.diagram>div {display:grid;gap:3px;min-width:0}
+.treemap {border-radius:6px;display:flex;flex-direction:column;align-items:start;justify-content:end;text-align:left;padding:10px 9px;min-width:0;line-height:1.3;
+ background:color-mix(in srgb,var(--spot) 19%,var(--pane));color:var(--spot);font-size:12px;font-weight:560;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--spot) 25%,transparent)}
+.treemap strong {font-size:clamp(17px,5.8cqi,22px);letter-spacing:-.04em;font-weight:600}
+.treemap small {display:block;font-size:11px}
+.treemap.mini {padding:2px 4px;justify-content:center;align-items:center;border-radius:4px;font-size:11px;white-space:nowrap;overflow:hidden}
+.treemap:hover,.treemap[aria-pressed=true] {background:color-mix(in srgb,var(--spot) 30%,var(--pane));box-shadow:inset 0 0 0 1px var(--spot)}
+.maprow {min-height:33px;display:grid;grid-template-columns:minmax(0,1fr) 72px 63px;gap:6px;width:100%;font-size:12px;padding:0 4px}
+.maprow>span {text-align:right}
+.maprow>span:first-child {text-align:left}
+.maprow .swatch {background:var(--spot)}
+.maprow[aria-pressed=true] {background:color-mix(in srgb,var(--spot) 11%,var(--pane))}
+.maprow.head {color:var(--muted);font-size:11px;min-height:21px;align-items:center}
+.detail .foot {font-size:11.5px;line-height:1.45;margin:16px 0 4px}
+.detail .inlineTag {font-size:10px;font-weight:540;background:var(--wash);border-radius:4px;color:var(--mint);padding:2px 5px}
+.detail .soft {font-size:11px;font-weight:510;background:color-mix(in srgb,var(--gold) 12%,transparent);padding:3px 6px;color:var(--gold);border-radius:5px}
+.band {border-radius:9px;overflow:hidden;display:grid;grid-template-columns:6fr 4fr;gap:3px;margin:14px 0 18px}
+.band .wideBlock {padding:13px 10px;background:var(--blue);color:var(--pane);font-size:11.5px;font-weight:550;display:flex;flex-direction:column;align-items:flex-start}
+.wideBlock b {font-size:19px;font-weight:600;letter-spacing:-.03em}
+.wideBlock.hatch {background:repeating-linear-gradient(125deg,var(--gold) 0 4px,color-mix(in srgb,var(--gold) 83%,var(--pane)) 4px 6px)}
+.band .wideBlock.unknown {color:var(--muted);background:var(--surface)}
+.resource {padding:12px 2px;border-bottom:1px solid var(--line)}
+.resource .minor {font-size:11px;margin-top:4px}
+.resource .row {gap:6px;font-weight:560}
+.resource code {font-size:11px;color:var(--muted)}
+.resource .bind {display:flex;align-items:center;gap:7px;margin:8px 0 0;color:var(--secondary);font-size:11.5px}
+.bind svg {height:15px;width:15px}
+.scopeNode {border-radius:5px;border:1px solid var(--line);padding:4px 7px;font-size:11px;background:var(--surface);display:inline-flex;align-items:center;gap:5px}
+.graphLink {display:grid;grid-template-columns:1fr 1fr;gap:8px;position:relative;justify-items:center;margin:0 0 10px}
+.graphLink .scopeNode {white-space:nowrap}
+.graphLink .scopeNode:last-of-type {grid-column:1/-1;margin-top:27px;background:color-mix(in srgb,var(--gold) 12%,var(--pane));color:var(--gold);border-color:color-mix(in srgb,var(--gold) 42%,var(--pane))}
+.graphLink svg.flow {position:absolute;top:25px;left:24%;height:37px;width:52%;color:var(--gold)}
+.detail .proc-ratio {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:15px;margin:15px 0 12px}
+.detail .proc-ratio .entry {padding:6px 0}
+.proc-ratio .ring {height:94px;width:94px}
+.proc-ratio .ring strong {font-size:19px}
+.pathway {margin-top:10px}
+.pathnode {display:flex;align-items:center;gap:12px;position:relative;padding:8px 0;min-height:58px;isolation:isolate}
+.pathnode>div {display:grid;gap:2px;min-width:0}
+.pathnode>.pathicon {width:34px;height:34px;display:grid;place-content:center;background:var(--surface);color:var(--secondary);border:1px solid var(--line);border-radius:50%;flex:none}
+.pathicon svg {height:17px;width:17px}
+.pathnode .pathicon.infer {color:var(--gold);border:1px dashed var(--gold)}
+.pathnode .pathicon.match {color:var(--mint);border:1px solid var(--mint)}
+.pathnode+.pathnode:before {content:"";position:absolute;z-index:-1;bottom:50%;left:16px;height:100%;border-left:1.5px solid var(--mint)}
+.pathnode.uncertain:before {border-left:1.5px dashed var(--gold)}
+.pathnode .name {font-weight:570;overflow-wrap:anywhere}
+.pathnode small {font-size:11.5px;color:var(--secondary)}
+.detail .tools {border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding-top:11px;margin-top:8px;font-size:12px}
+@container(max-width:332px) {
+ .detail .diagram {height:163px}
+ .treemap {padding:8px 6px;font-size:11px}
+ .detail .maprow {font-size:11px;grid-template-columns:minmax(0,1fr) 64px 55px}
+ .maprow.head {font-size:10.5px}
+ .graphLink .scopeNode {font-size:10px}
+ .detail .proc-ratio {gap:12px}
+}
+
+.ring {place-items:center}
+.pathnode+.pathnode:before {height:calc(100% - 34px);bottom:calc(50% + 17px)}
+.panel .heading .live,.panel .metric,.panel .strip,.panel .process {cursor:pointer}
+.panel .storageRows .stripTop .age.warning,.legend.warning {color:var(--gold)}
+.panel .detail .graphLink .scopeNode {z-index:1}
+.panel .ring output {pointer-events:none}
+.panel .metric strong {font-variant-numeric:tabular-nums}
+.panel .pathnode .pathicon {background-color:var(--surface)}
+
+.pair:has(#B [data-show="pid-5428"]) #A [data-a=":pid-5428"] {background:var(--wash);box-shadow:0 0 0 1px color-mix(in srgb,var(--mint) 35%,transparent)}
+.pair:has(#B [data-show="pid-5428"]) #A [data-a=":pid-5428"] .arr {color:var(--mint)}
+
+body {padding-top:24px;padding-bottom:20px}
+h1 {margin:12px 0 14px;font-size:28px;font-weight:620}
+main>header {margin-bottom:12px}
+.pair {padding-top:18px;padding-bottom:16px;justify-content:space-evenly}
+figcaption {margin-bottom:10px}
+figcaption h2 {font-size:16px}
+.shortcuts {display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;font-size:12px;border:0;padding-top:4px}
+.shortPane {display:none}
+@media(max-width:740px) {
+ body {padding:13px 10px}
+ main>header h1 {font-size:23px}
+ .shortcuts .seg button {padding-inline:6px}
+}
+
+.study {border-top:1px solid var(--line);margin-top:16px;padding-block:14px}
+.study summary {font-size:13px;cursor:pointer;color:var(--secondary);font-weight:540}
+.study>div {padding:15px 0 6px;display:grid;gap:10px}
+.study a {display:grid;align-items:center;grid-template-columns:minmax(126px,150px) 2fr 52px minmax(230px,1.3fr);gap:12px;color:var(--text);font-size:12px;text-decoration:none;padding:4px 0}
+.study a:hover {color:var(--mint)}
+.study a b {font-size:12px;font-weight:540}
+.study a strong {font-weight:550;text-align:right;font-variant-numeric:tabular-nums}
+.study a span,.study p {color:var(--secondary);font-size:12px}
+.study .graphic {height:7px;background:var(--line);border-radius:2px;overflow:hidden}
+.study .graphic i {display:block;height:100%;background:var(--mint);border-radius:2px}
+.study a:last-child .graphic i {background:var(--gray)}
+.study p {margin-top:12px}
+.shortcutPanel {display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:8px;margin-top:13px;color:var(--muted);font-size:12px}
+.shortcutPanel .seg button {padding-block:2px}
+@media(max-width:650px){
+ .study a {grid-template-columns:120px auto 50px;gap:6px}
+ .study a span {grid-column:1/-1}
+ .shortcutPanel .seg button {padding-inline:6px}
+}
+
+.fold {margin-top:12px;border-top:1px solid var(--line);padding-top:18px;font-size:12px}
+.fold summary {cursor:pointer;color:var(--secondary);font-size:13px;font-weight:520}
+.fold summary b {float:right;font-variant-numeric:tabular-nums;color:var(--mint);font-weight:580}
+.depth {position:relative;margin:34px 0 10px 75px;display:grid;gap:9px;background:linear-gradient(to right,transparent 80%,var(--surface) 80%);padding:8px 0}
+.depth:before {content:"首屏 640 px";white-space:nowrap;font-size:11px;color:var(--muted);position:absolute;top:-21px;left:80%;transform:translateX(-65%)}
+.depth:after {content:"";position:absolute;left:80%;inset-block:0;border-left:1px dashed var(--secondary)}
+.depth div {background:var(--gray);height:7px;border-radius:2px;position:relative}
+.depth b {position:absolute;right:4px;bottom:-5px;background:var(--pane);padding-inline:4px;border-radius:3px;color:var(--text);font-size:11.5px;font-weight:480;font-variant-numeric:tabular-nums}
+.depth span {position:absolute;left:-74px;top:-5px;white-space:nowrap}
+.fold p {font-size:12px;color:var(--secondary);margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+ <header>
+ <div class="brand"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h4l2-7 4 14 2-7h4"/></svg>Project Resources <small>交互原型 · 模拟数据</small></div>
+ <h1>资源都用在哪儿了？</h1>
+ </header>
+ <div class="controls" aria-label="原型设置">
+  <div class="seg" role="group" aria-label="模拟范围">
+   <button data-opt="scope" data-v="session">终端会话</button>
+   <button data-opt="scope" data-v="shared">共享工作区</button>
+  </div>
+  <select id="phase" aria-label="磁盘和缓存状态">
+   <option value="done">采集完成</option>
+   <option value="scan">首次扫描</option>
+   <option value="partial">缓存不完整</option>
+  </select>
+  <span class="flex"></span>
+  <div class="seg" role="group" aria-label="面板语言">
+   <button data-opt="lang" data-v="en">English</button>
+   <button data-opt="lang" data-v="ja">日本語</button>
+  </div>
+  <div class="seg" role="group" aria-label="面板宽度">
+   <button data-opt="width" data-v="320">320 px</button>
+   <button data-opt="width" data-v="380">380 px</button>
+  </div>
+  <button data-opt="theme" id="theme"></button>
+  <button data-opt="reset" aria-label="重置原型" title="重置原型" id="reset"></button>
+ </div>
+ <div class="shortcutPanel">
+  <div class="seg" role="group" aria-label="切换示例">
+   <button data-scene="both">概览与排查</button><button data-scene="storage">磁盘与缓存</button><button data-scene="origin">进程与来源</button>
+  </div>
+  <span>点图查看明细 · Esc 返回</span>
+  </div>
+ <div class="pair">
+  <figure>
+   <figcaption><h2><b>A</b> 日常概览 <small>推荐默认</small></h2></figcaption>
+   <div class="panel" id="A" role="region" aria-label="A" tabindex="0"></div>
+  </figure>
+  <figure>
+   <figcaption><h2><b>B</b> 进程排查</h2></figcaption>
+   <div class="panel" id="B" role="region" aria-label="B" tabindex="0"></div>
+  </figure>
+ </div>
+
+ <details class="fold">
+  <summary>磁盘数字离顶部有多远？<b>732 → 203 px</b></summary>
+  <div class="depth">
+   <div style="width:91.5%"><span>现版 0.6.1</span><b>732</b></div>
+   <div style="width:25.375%;background:var(--mint)"><span>A · 概览</span><b>203</b></div>
+   <div style="width:70.5%;background:var(--blue)"><span>B · 排查</span><b>564</b></div>
+  </div>
+  <p>固定基准 · Chromium 320 × 640 CSS 像素 · 英文 · 10 个模拟进程 · 终端会话 · 已完成扫描。</p>
+ </details>
+ <details class="study">
+  <summary>设计参考 · 7 款插件，10 张商店截图</summary>
+  <div>
+   <a href="https://orca.dev/plugins/mswdev/orca-fleet-monitor" target="_blank" rel="noopener noreferrer"><b>Fleet Monitor ↗</b><div class="graphic"><i style="width:100.00%"></i></div><strong>9.3k</strong><span>缩略趋势 → 单项详情 · 最近读数</span></a>
+   <a href="https://orca.dev/plugins/aamonnaig4/orca-plugins/activity-monitor" target="_blank" rel="noopener noreferrer"><b>Activity Monitor ↗</b><div class="graphic"><i style="width:68.82%"></i></div><strong>6.4k</strong><span>主图 → 进程排行 · 进程解释</span></a>
+   <a href="https://orca.dev/plugins/brodesigns/orca-skill-usage" target="_blank" rel="noopener noreferrer"><b>Skill Usage ↗</b><div class="graphic"><i style="width:61.29%"></i></div><strong>5.7k</strong><span>单行摘要 → 展开证据</span></a>
+   <a href="https://orca.dev/plugins/satangbudsai/orca-git-extension" target="_blank" rel="noopener noreferrer"><b>Git Control ↗</b><div class="graphic"><i style="width:55.91%"></i></div><strong>5.2k</strong><span>选中条目 → 对应详情</span></a>
+   <a href="https://orca.dev/plugins/cryptosecco/orca-regia-plugin" target="_blank" rel="noopener noreferrer"><b>Regia ↗</b><div class="graphic"><i style="width:44.09%"></i></div><strong>4.1k</strong><span>待处理项优先 → 占用大户优先</span></a>
+   <a href="https://orca.dev/plugins/etherll/orca-usage-insights" target="_blank" rel="noopener noreferrer"><b>Usage Insights ↗</b><div class="graphic"><i style="width:15.05%"></i></div><strong>1.4k</strong><span>排行横条 · 环图 · 窄栏适配</span></a>
+   <a href="https://orca.dev/plugins/gaspardmoindrot/orca-worktree-load" target="_blank" rel="noopener noreferrer"><b>Worktree Load ↗</b><div class="graphic"><i style="width:0.71%"></i></div><strong>66</strong><span>同类功能参照 · 工作区 → 进程类型</span></a></div>
+  <p>2026-12-27 · Orca 商店安装次数约值。点击名称可查看原图。安装次数无法说明用户偏爱哪项设计。</p>
+ </details>
+</main>
+<script type="module">
+
+'use strict'
+const $ = s => document.querySelector(s)
+const paths = {
+ box:'M2.5 6 10 2l7.5 4v8L10 18l-7.5-4z M2.5 6l7.5 4 7.5-4 M10 10v8',
+ branch:'M5 3v9m1.8 2.7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M15 7v1q0 5-8 5m10-8a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ pause:'M7 4v12m6-12v12',play:'M6 4l9 6-9 6Z',next:'m8 5 5 5-5 5',back:'m12 5-5 5 5 5',open:'m5 8 5 5 5-5',sort:'M10 3v14m-6-6 6 6 6-6',
+ info:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M10 9v5m0-8v.2',
+ disk:'M2 12l2.5-8h11l2.5 8v3.5H2zM2 11h16m-4 2.2h1',
+ layers:'M2 6l8-4 8 4-8 4zM2 10l8 4 8-4M2 14l8 4 8-4',
+ link:'M7 12H6a4 4 0 1 1 0-8h4a4 4 0 0 1 4 4M13 8h1a4 4 0 1 1 0 8h-4a4 4 0 0 1-4-4M7 10h6',
+ refresh:'M16.7 8a7 7 0 1 0-.5 5M17 3v5h-5',
+ terminal:'M2 3.5h16v13H2zM5 7l3 3-3 3m5 0h4',
+ people:'M11 6.5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M2 16q0-4 6-4t6 4m0-12a3 3 0 0 1 0 5.5m1 3q3 .5 3 3.5',
+ moon:'M17 12A7.5 7.5 0 0 1 8 3a7.5 7.5 0 1 0 9 9Z',
+ sun:'M14 10a4 4 0 1 1-8 0 4 4 0 1 1 8 0M10 1v2m0 14v2M1 10h2m14 0h2M4 4l1.5 1.5m9 9L16 16M4 16l1.5-1.5m9-9L16 4',
+ ports:'M3 3h14v10h-4v4H7v-4H3zM7 3v4m3-4v4m3-4v4',
+ more:'M3 10a1 1 0 1 1 2 0 1 1 0 1 1-2 0 M9 10a1 1 0 1 1 2 0 1 1 0 1 1-2 0M15 10a1 1 0 1 1 2 0 1 1 0 1 1-2 0'
+}
+const icon = (name,cls='') => `<svg viewBox="0 0 20 20" aria-hidden="true" class="${cls}"><path d="${paths[name]}"/></svg>`
+const defaults = () => ({lang:'en',scope:'session',width:'380',phase:'done',light:false})
+let opt=defaults()
+const local = (en,ja) => opt.lang==='ja'?ja:en
+const seed = id => ({id,group:id==='B',open:new Set(['mcp']),sort:'mem',all:false,paused:false,detail:'',returnTo:'',offset:0,docker:false,updated:{}})
+let views = [seed('A'),seed('B')]
+const shared=()=>opt.scope==='shared'
+const scopeName=()=>shared()?local('Shared workspace','共有ワークスペース'):local('Terminal session','ターミナルセッション')
+const reason=()=>local('No dedicated process found for this session.','専用プロセスがないため、全体を集計しています。')
+const kinds=()=>({
+ agent:[local('Agents','エージェント'),'mint'],dev:[local('Dev servers','開発サーバー'),'blue'],mcp:[local('MCP servers','MCP サーバー'),'lilac'],
+ build:[local('Builds','ビルド'),'gold'],shell:[local('Shells','シェル'),'gray']
+})
+function samples(){
+ const rows=[
+ ['codex','agent',736,6.5,80],['node','dev',384,4.4,60],['disk-witness-mcp','mcp',192,.7,8],
+ ['esbuild','build',140,5.8,240],['playwright-mcp','mcp',104,.4,12],['vite','dev',100,.4,12],
+ ['node','dev',60,.2,16],['fetch-mcp','mcp',32,.1,4],['zsh','shell',24,.1,0],['zsh','shell',20,0,0]
+ ]
+ if(shared()) rows.push(['node','dev',512,4.2,64])
+ return rows.map(([name,kind,mem,cpu,io],i)=>({name,kind,mem,cpu,io,pid:i===10?8921:5382+23*i,inferred:i===2}))
+}
+const sum=(rows,k)=>Number(rows.reduce((n,t)=>n+t[k],0).toFixed(2))
+const title=k=>({mem:local('Memory','メモリ'),cpu:'CPU',io:local('Disk I/O','ディスク I/O')})[k]
+const values = k => (k==='mem'?[1480,1484,1488,1490,1491,1498,1502,1513,1631,1640,1642,1630,1629,1634,1650,1655,1566,1562,1560,1575,1580,1590,1736,1760,1780,1776,1779,1796,1790,1792]:
+ k==='cpu'?[9,12,8,9,14,16,12,9,19,31,22,16,9,7,8,11,10,7,12,9,8,12,22,28,21,16,12,15,21,18.6]:
+ [65,72,69,118,115,101,86,78,371,133,102,114,109,96,110,122,208,90,96,101,104,199,610,270,125,130,130,158,160,432]).map(x=>x+(shared()?({mem:512,cpu:4.2,io:64})[k]:0))
+function spark(v,k,big=false){
+ const pts=values(k),h=big?96:28,id=v.id+k,color='var(--'+({mem:'mint',cpu:'blue',io:'gold'})[k]+')'
+ const lo=k==='mem'?Math.min(...pts)-65:0,hi=Math.max(...pts)
+ const coords=pts.map((n,i)=>[(i*98/(pts.length-1)+1).toFixed(1),(h-2-(h-5)*(n-lo)/(hi-lo)).toFixed(1)])
+ const line='M'+coords.map(p=>p.join(' ')).join('L')
+ return `<svg class="trend" aria-hidden="true" viewBox="0 0 100 ${h}" preserveAspectRatio="none" style="color:${color}">
+ <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".17"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+ <path stroke="none" fill="url(#${id})" d="${line}V${h}H1Z"/><path vector-effect="non-scaling-stroke" d="${line}"/></svg>`
+}
+const showVal=(n,k)=>k==='mem'?(n/1024).toFixed(2)+' GiB':k==='cpu'?n.toFixed(1)+'%':Math.round(n)+' KiB/s'
+const label=s=>`aria-label="${s}" title="${s}"`
+function top(v){
+ const pause=v.paused?local('Resume sampling','計測を再開'):local('Pause sampling','計測を一時停止')
+ return `<div class="heading"><div class="row"><h3>${icon('box')}Studio</h3><div class="row branch">${icon('branch')}<span>feature/preview</span></div><span class="flex"></span>
+ <button class="live ${v.paused?'paused':''}" data-a="pause" ${label(pause)}><i class="dot"></i>${v.paused?local('Paused','一時停止中'):local('Live · 2s','計測中 · 2秒')}${icon(v.paused?'play':'pause')}</button>
+ <button class="ico" data-a=":settings" ${label(local('Panel options','パネル設定'))}>${icon('more')}</button></div>
+ </div>`
+}
+
+function breakdown(v) {
+ const source=samples().sort((a,b)=>b[v.sort]-a[v.sort])
+ const groups=Object.entries(kinds()).map(([kind,[name,color]])=>{
+  const rows=source.filter(t=>t.kind===kind)
+  return {kind,name,color,rows,mem:sum(rows,'mem'),cpu:sum(rows,'cpu')}
+ }).sort((a,b)=>b[v.sort]-a[v.sort])
+ return {source,groups,total:sum(source,v.sort)}
+}
+function arcs(parts){
+ const total=parts.reduce((s,p)=>s+p.size,0)
+ let start=0
+ return `<svg aria-hidden="true" viewBox="0 0 100 100">${parts.map(p=>{
+  const portion=100*p.size/total
+  const gap=Math.min(.9,portion*.29)
+  const arc=`<circle data-kind="${p.kind}" cx="50" cy="50" r="43" pathLength="100" stroke="var(--${p.color})" stroke-width="10" stroke-dasharray="${portion-gap} ${100-portion+gap}" stroke-dashoffset="${-(start+gap/2)}"/>`
+  start+=portion
+  return arc
+ }).join('')}</svg>`
+}
+function ringText(v,kind){
+ const {groups,total}=breakdown(v)
+ const g=groups.find(q=>q.kind===kind)
+ const val=showVal(total,v.sort).split(' ')
+ return `<small class="key">${g?g.name:title(v.sort)}</small><strong>${g?Math.round(g[v.sort]/total*100)+'%':val[0]}</strong><small>${g?showRow(g[v.sort],v.sort):val[1]||local('total','合計')}</small>`
+}
+const showRow=(n,k)=>k==='cpu'?n.toFixed(1)+'%':n+' MiB'
+function plots(v) {
+ const groupView=v.id==='B'&&v.group
+ const {groups,total}=breakdown(v)
+ const ringLabel=title(v.sort)+' · '+groups.map(g=>g.name+' '+Math.round(g[v.sort]/total*100)+'%').join(', ')
+ const metric=k=>`<button class="metric" data-a=":${k}" title="${local('View trend','推移を見る')}"><span>${title(k)}</span><strong>${showVal(sum(samples(),k),k).replace(/ (GiB|KiB\/s)/,'<small>$1</small>')}</strong>${spark(v,k)}</button>`
+ if(!groupView) return `<div class="metrics">${['mem','cpu','io'].map(metric).join('')}</div>`
+ return `<div class="miniTrend">
+  <button class="ring" data-a=":${v.sort}" ${label(ringLabel)}>${arcs(groups.map(g=>({...g,size:g[v.sort]})))}<output>${ringText(v)}</output></button>
+  <div>${[v.sort==='mem'?'cpu':'mem','io'].map(metric).join('')}</div>
+ </div>`
+}
+function hero(v){
+ return `<section class="hero">
+ <div class="between"><button data-a=":scope" class="scope ${shared()?'shared':''}">${icon(shared()?'people':'terminal')}${scopeName()}${icon('info')}</button>
+ <span class="minor">${v.paused?local('Paused','一時停止中'):local('Last 60s','直近60秒')}</span></div>
+ ${shared()?`<p class="hint">${reason()}</p>`:''}${plots(v)}</section>`
+}
+function strip(v,key,ic,name,amount,sub,age){
+ const s=snapshot(v,key),disk=key==='disk'
+ const portion=disk?640/(13*1024):4/10
+ const marker=disk?'segment':'hatch'
+ const first=disk?local('Other files','その他のファイル'):local('Models · 6 GiB','モデル 6 GiB')
+ const last=disk?local('Local cache · 640 MiB','ローカルキャッシュ 640 MiB'):local('uv · 4 GiB shared','uv · 4 GiB 共有')
+ const track=s.partial||s.scanning?
+ `<span class="track pending"></span><span class="legend ${s.partial?'warning':''}">${sub}</span>`:
+ `<span class="track" aria-hidden="true"><i style="flex:${1-portion}"></i><i class="${marker}" style="flex:${portion}"></i></span>
+ <span class="legend"><span><i class="swatch"></i>${first}</span><span><i class="swatch ${marker}"></i>${last}</span></span>`
+ return `<button data-a=":${key}" class="strip" ${label(`${name} · ${amount} · ${sub} · ${age}`)}>
+  <span class="stripTop">${icon(ic)}${name}<span class="age ${s.partial?'warning':''}">${age}</span><span class="flex"></span><b>${amount}</b>${icon('next','arr')}</span>${track}</button>`
+}
+function processes(v){
+ const {source:data,groups,total}=breakdown(v)
+ function row(t){
+  const grouped=!!t.rows,expanded=v.open.has(t.kind),child=!grouped&&v.group
+  const key=grouped?'group-'+t.kind:':pid-'+t.pid
+  const share=100*t[v.sort]/total
+  const hint=grouped?`${t.name} · ${t.rows.length}`:`${t.name} · PID ${t.pid}`
+  const side=grouped?`<span class="minor">${t.rows.length}</span><span class="frac">${Math.round(share)}%</span>`:
+   data.some(other=>other.pid!==t.pid&&other.name===t.name)?`<span class="minor">#${t.pid}</span>`:!v.group&&t.kind==='mcp'?'<span class="badge">MCP</span>':''
+  const color=grouped?t.color:v.sort==='mem'?'mint':'blue'
+  const bar=child?'':`<span class="meter"><i style="width:${share}%;--c:var(--${color})"></i></span>`
+  const hintText=hint+' · '+title(v.sort)+' '+share.toFixed(1)+'% '+local('of scope','（範囲内の割合）')
+  return `<button class="process" data-kind="${t.kind}" data-a="${key}" title="${hintText}" ${grouped?`aria-expanded="${expanded}"`:''}>
+   <span class="bars"><span class="who">${grouped?`<i class="dot" style="color:var(--${t.color})"></i>`:''}<span class="name">${t.name}</span>${side}</span>${bar}</span>
+   <span class="val">${t.mem} MiB</span><span class="val">${t.cpu.toFixed(1)}%</span>${icon(grouped&&expanded?'open':'next','arr')}</button>`
+ }
+ const list=v.group?groups.map(g=>row(g)+(v.open.has(g.kind)?`<div class="children">${g.rows.map(row).join('')}</div>`:'')).join(''):data.slice(0,v.all?data.length:4).map(row).join('')
+ return `<section class="processes">
+ <div class="topline between"><span>${local('Processes','プロセス')} <span class="minor">· ${data.length}</span></span>
+ <div class="seg" role="group" aria-label="${local('Group processes','プロセス表示')}"><button data-a="flat" aria-pressed="${!v.group}">${local('List','一覧')}</button><button data-a="types" aria-pressed="${v.group}">${local('By type','種類別')}</button></div></div>
+ <div class="listhead"><span>${v.group?local('Type · share','種類・割合'):local('Process','プロセス')}</span>${['mem','cpu'].map(k=>`<button data-a="sort-${k}" aria-pressed="${v.sort===k}">${title(k)}${v.sort===k?icon('sort'):''}</button>`).join('')}</div>
+ ${list}
+ <div class="between actions">${v.group?`<button data-a="fold">${v.open.size?local('Collapse all','すべて閉じる'):local('Expand all','すべて開く')}</button>`:
+ `<button data-a="all">${v.all?local('Show fewer','折りたたむ'):local('Show '+(data.length-4)+' more','残り '+(data.length-4)+' 件を表示')}${icon(v.all?'next':'open')}</button>`}
+ <button data-a=":ports">${icon('ports')}${local('TCP ports','TCP ポート')}</button></div>
+ </section>`
+}
+function inspectGroup(el){
+ const v=views[1],root=$('#B .ring')
+ if(!v.group||!root||v.detail)return
+ const kind=el?.closest?.('#B .process')?.dataset.kind
+ root.querySelectorAll('circle').forEach(c=>c.classList.toggle('dim',!!kind&&kind!==c.dataset.kind))
+ root.querySelector('output').innerHTML=ringText(v,kind)
+}
+for(const ev of ['pointerover','focusin'])$('#B').addEventListener(ev,e=>inspectGroup(e.target))
+for(const ev of ['pointerleave','focusout'])$('#B').addEventListener(ev,()=>inspectGroup(null))
+function snapshot(v,k) {
+ const scanning=opt.phase==='scan'&&!v.updated[k],partial=opt.phase==='partial'&&k==='cache'&&!v.updated[k]
+ const age=v.updated[k]?local('Just now','たった今'):k==='disk'?local('1 min ago','1分前'):local('4 min ago','4分前')
+ const wait=v.paused?local('Paused','一時停止'):k==='disk'?local('Scanning…','確認中…'):local('Waiting','待機中')
+ const amount=k==='disk'?'13 GiB':partial?'6 GiB':'10 GiB'
+ const sub=k==='disk'?local('Includes 640 MiB local cache','うちローカルキャッシュ 640 MiB'):partial?local('Some links unverified','一部の関連付けを確認できません'):local('4 GiB shared across workspaces','うち 4 GiB は他のワークスペースと共有')
+ return {age,partial,scanning,amount:scanning?wait:amount,sub:scanning?(k==='disk'?local('Checking project files','ファイルを確認中'):local('After disk scan','ディスクの確認後に開始')):sub}
+}
+function storage(v){
+ const a=snapshot(v,'disk'),b=snapshot(v,'cache'),short=v.id==='B'
+ const rows=[
+ ['disk','disk',local(short?'Disk':'On disk','ディスク'),a.amount,a.sub,a.scanning?'':a.age],
+ ['cache','layers',local('External cache','外部キャッシュ'),b.amount,b.sub,b.scanning?'':b.partial?local('Partial','一部のみ'):b.age],
+ ['docker','box','Docker',v.docker?local('3 items','3 件'):local('On demand','手動で確認'),'','']]
+ return `<section class="storage">
+ <div class="topline between"><span>${local('Workspace storage','ワークスペースの容量')}</span><span class="minor row">${icon('people')}${local('Shared','共有')}</span></div>
+ <div class="${short?'compact':'storageRows'}">${rows.map(([key,ic,name,amount,sub,age])=>short?
+ `<button data-a=":${key}" title="${sub||name}"><small>${name}${icon('next','arr')}</small><strong>${amount}</strong></button>`:
+ key!=='docker'?strip(v,key,ic,name,amount,sub,age):
+ `<button data-a=":${key}" class="store ${key}">${icon(ic)}<span>${name}${sub?`<small class="minor">${sub}</small>`:''}</span><span class="val">${amount}${age?`<small class="${key==='cache'&&b.partial?'warning':'minor'}">${age}</small>`:''}</span>${icon('next','arr')}</button>`).join('')}</div>
+ ${short&&b.partial?`<p class="hint">${local('External cache results are incomplete.','外部キャッシュの集計は一部のみです。')}</p>`:''}
+ </section>`
+}
+
+function diskMap(v){
+ const parts=[
+  [local('Dependencies','依存関係'),'7.5 GiB','5.25 GiB','blue'],
+  [local('Builds','ビルド'),'3.5 GiB','2.75 GiB','lilac'],
+  [local('Other files','その他'),'1 GiB','768 MiB','gray'],
+  [local('Local cache','ローカルキャッシュ'),'640 MiB','512 MiB','mint'],
+  ['Git','384 MiB','256 MiB','gold']]
+ function tile(i,mini=false){
+  const [name,val,apfs,shade]=parts[i]
+  return `<button class="treemap ${mini?'mini':''}" style="--spot:var(--${shade})" data-a="tile-${i}" aria-pressed="${v.pick===i}" ${label(`${name} · ${val} · APFS ${apfs}`)}>
+  ${mini?i===3?local('Cache','キャッシュ'):name:`<strong>${val}</strong><span>${name}</span>`}</button>`
+ }
+ return `<div class="diagram" role="group" aria-label="${local('Allocated space by category','カテゴリ別のディスク使用量')}">
+ <div style="grid-template-columns:7.5fr 3.5fr">${tile(0)}${tile(1)}</div>
+ <div style="grid-template-columns:8fr 5fr 3fr">${tile(2,true)}${tile(3,true)}${tile(4,true)}</div>
+ </div>
+ <div class="maprow head"><span>${local('Category','カテゴリ')}</span><span>${local('Allocated','使用量')}</span><span>${local('Private','専用領域')}</span></div>
+ ${parts.map(([name,val,apfs,shade],i)=>`<button class="maprow" data-a="cat-${i}" aria-pressed="${v.pick===i}" style="--spot:var(--${shade})"><span class="marker"><i class="swatch"></i>${name}</span><span>${val}</span><span>${apfs}</span></button>`).join('')}
+ <div class="maprow tools"><span>APFS ${local('private','専用領域')}</span><b>9.5 GiB</b></div>
+ <p class="foot">${local('Private bytes do not predict how much space would be freed.','専用領域のサイズから、削除で空く容量は算出できません。')}</p>`
+}
+function cacheMap(s){
+ const partial=s.partial
+ return `<div class="band" ${partial?'style="grid-template-columns:1fr"':''}>
+ <div class="wideBlock"><b>6 GiB</b>${'Hugging Face'}</div>
+ ${partial?'':`<div class="wideBlock hatch"><b>4 GiB</b>${local('uv · Shared','uv · 共有')}</div>`}</div>
+ <div class="resource">
+ <div class="rowDetail"><span class="row"><i class="swatch" style="background:var(--blue)"></i>Hugging Face</span><b>6 GiB</b></div>
+ <div class="bind">${icon('link')}${local('Model ID','モデル ID')} · studio/vision</div>
+ <code>~/.cache/huggingface/hub</code></div>
+ ${partial?`<div class="resource warning">${local('Dependency links unavailable','依存関係は未確認です')}</div>`:`
+ <div class="resource"><div class="rowDetail"><span class="row"><i class="swatch hatch"></i>uv · ${local('Dependencies','依存関係')}</span><b>4 GiB</b></div>
+ <div class="bind">${icon('link')}${local('Matching Python version','Python のバージョンが一致')}</div>
+ <code>~/.cache/uv</code></div>
+ <h4 class="subhead">${local('Shared references','共有しているワークスペース')}</h4>
+ <div class="graphLink"><span class="scopeNode">${icon('box')}Studio</span><span class="scopeNode">${icon('people')}${local('Other workspaces','他のワークスペース')}</span>
+ <svg class="flow" viewBox="0 0 150 38" preserveAspectRatio="none" aria-hidden="true"><path d="M1 0V10Q1 17 10 17H140Q149 17 149 10V0M75 17V36" vector-effect="non-scaling-stroke"/></svg>
+ <span class="scopeNode">uv · 4 GiB</span></div>`}
+ <p class="foot">${local('References indicate possible use. Local cache is counted on disk.','参照は利用の可能性を示します。ローカルキャッシュはディスクに含まれます。')}</p>`
+}
+function processMap(t,line){
+ const pct=100*t.mem/sum(samples(),'mem')
+ const inherited=t.inferred
+ const node=(ic,style,name,note)=>`<div class="pathnode ${style==='infer'?'uncertain':''}"><span class="pathicon ${style}">${icon(ic)}</span><div><span class="name">${name}</span><small>${note}</small></div></div>`
+ return `<div class="row"><span class="inlineTag">${t.kind==='mcp'?'MCP':kinds()[t.kind][0]}</span><span class="minor">PID ${t.pid}</span></div>
+ <div class="proc-ratio">
+ <div class="ring" role="img" aria-label="${title('mem')} ${pct.toFixed(1)}%">${arcs([{size:pct,kind:'here',color:'mint'},{size:100-pct,kind:'other',color:'empty'}])}
+ <output><strong>${pct.toFixed(1)}%</strong><small>${title('mem')}</small></output></div>
+ <div>${line(title('mem'),t.mem+' MiB')}${line(title('cpu'),t.cpu.toFixed(1)+'%')}${line(title('io'),t.io+' KiB/s')}</div></div>
+ <div class="fact">${icon('info')}${t.kind==='mcp'?local('MCP server · Provides tools or data to AI clients.','MCP サーバー · AI にツールやデータを提供します。'):local('Category inferred from the process name.','プロセス名から種類を推定しました。')}</div>
+ <div class="subhead between">${local('Workspace link','ワークスペースとの関連')}<span class="${inherited?'soft':'inlineTag'}">${inherited?local('Inferred','推定'):local('Direct','直接')}</span></div>
+ <div class="pathway">
+ ${node('box','match','Studio','/Projects/studio')}
+ ${inherited?node('branch','infer',local('Ancestor process','祖先プロセス'),local('Matched to this workspace','このワークスペースに一致')):''}
+ ${node('terminal',inherited?'infer':'match',t.name,inherited?local('Inherited workspace link','上位プロセスの関連を継承'):local('Working directory inside Studio','作業ディレクトリは Studio 内'))}
+ </div>
+ <div class="tools"><span>${local('Launched by','起動元')}</span><span class="minor">${local('Unknown','不明')}</span></div>`
+}
+function detail(v){
+ const k=v.detail
+ const line=(name,n)=>`<div class="between entry"><span>${name}</span><span>${n}</span></div>`
+ const box=(name,t)=>`<div class="box"><b>${name}</b><p>${t}</p></div>`
+ const work=['disk','cache','docker'].includes(k)
+ const big=n=>`<div class="big">${n}</div>`
+ let body='',heading=''
+
+ if(k.startsWith('pid-')){
+  const t=samples().find(t=>t.pid===Number(k.slice(4)))
+  heading=t.name
+  body=processMap(t,line)
+ } else if(k==='disk'||k==='cache'){
+  const s=snapshot(v,k),disk=k==='disk'
+  heading=disk?local('On disk','ディスク'):local('External cache','外部キャッシュ')
+  body=`<div class="rowDetail"><span class="summaryValue">${s.amount}</span>${s.scanning?'':`<button class="link" data-a="update">${icon('refresh')}${local('Refresh','再計測')}</button>`}</div>`
+  if(!s.scanning){
+   body+=`<div class="minor ${s.partial?'warning':''}">${s.partial?local('Partial · ','一部のみ · '):''}${s.age} · ${v.paused?local('Paused','一時停止中'):disk?local('Every 5 min','5分ごと'):local('Every 15 min','15分ごと')}</div>`
+   body+=disk?diskMap(v):cacheMap(s)
+  }else body+=`<div class="track pending"></div><p>${s.sub}</p>`+line(local('Disk','ディスク'),snapshot(v,'disk').amount)+line(local('External cache','外部キャッシュ'),snapshot(v,'cache').amount)
+  } else if(k==='docker'){
+  heading='Docker'
+  body=`<p>${local('Read the local Docker engine on demand. Images and build cache can share layers.','必要なときだけローカルの Docker を確認します。イメージとビルドキャッシュはレイヤーを共有することがあります。')}</p>`
+  body+=v.docker?line(local('Image · studio/web','イメージ · studio/web'),'946 MiB')+line(local('Volume · studio_data','ボリューム · studio_data'),'64 MiB')+line(local('Build cache','ビルドキャッシュ'),'1 GiB')+`<p class="foot">${local('Sample · Measured separately from APFS.','サンプル · APFS とは別に集計します。')}</p>`:`<button class="cta" data-a="docker">${local('Read Docker','Docker を確認')}</button>`
+ } else if(k==='scope'){
+  heading=scopeName()
+  body=`<p>${shared()?reason():local('Only processes in the verified terminal tree inside Studio are included.','Studio 内の確認済みターミナルのプロセスツリーのみを集計しています。')}</p>`+
+   line(local('Workspace','ワークスペース'),'Studio')+line(local('Branch','ブランチ'),'feature/preview')+line(local('Folder','フォルダ'),'/Projects/studio')+
+   box(local('Shared workspace storage','ワークスペースの共有容量'),local('Files, external cache references and Docker resources are shared across sessions in the workspace.','ファイル、外部キャッシュへの参照、Docker リソースはワークスペース内のセッション間で共有されます。'))
+ } else if(k==='ports'){
+  heading=local('TCP ports','TCP ポート')
+  body=`<p>${local('Listening ports in the current scope.','現在の範囲の待ち受けポートです。')}</p>`+line('vite · PID 5497','5173')+line('node · PID 5405','3000')
+ } else if(k==='settings'){
+  heading=local('Panel options','パネル設定')
+  body=`<div class="between entry"><span>${local('Language','言語')}</span><div class="seg"><button data-a="lang-en" aria-pressed="${opt.lang==='en'}">English</button><button data-a="lang-ja" aria-pressed="${opt.lang==='ja'}">日本語</button></div></div>`+
+   line(local('Live readings','リアルタイム計測'),local('Every 2s','2秒ごと'))+line(local('Disk / external cache','ディスク / 外部キャッシュ'),local('5 min / 15 min','5分 / 15分'))+
+   box(local('While visible','パネル表示中'),local('Slow scans extend the interval. Pause also suspends automatic scans.','計測に時間がかかる場合は間隔が延びます。一時停止すると自動計測も止まります。'))
+ } else {
+  heading=title(k)
+  const pts=values(k)
+  body=big(showVal(pts.at(-1),k))+spark(v,k,true)+`<div class="between minor"><span>${local('~60s ago','約60秒前')}</span><span>${local('Now','現在')}</span></div>`+
+   line(local('Peak','最大'),showVal(Math.max(...pts),k))+line(local('Average','平均'),showVal(pts.reduce((a,b)=>a+b,0)/pts.length,k))+
+   `<p class="foot">${k==='cpu'?local('100% equals one fully used CPU core.','100% は CPU 1 コア分です。'):k==='io'?local('Reads and writes per second.','1秒あたりの読み書きの合計です。'):local('Sum of process footprints. The chart is scaled to this time window.','プロセスのメモリ使用量の合計です。グラフの目盛りは表示期間に合わせて変わります。')}</p>`
+ }
+ return `<div class="between detailBar"><button data-a="back">${icon('back')}Studio</button><span class="minor">${work?local('Shared workspace','共有ワークスペース'):scopeName()}</span></div><section class="detail" data-show="${k}"><h3>${heading}</h3>${body}</section>`
+}
+
+
+function playScene(scene){
+ const routes={both:['',''],storage:['disk','cache'],origin:['','pid-5428']}
+ const pair=routes[scene]
+ if(scene==='origin')opt.phase='done'
+ sync()
+ views=[seed('A'),seed('B')]
+ views.forEach((v,i)=>{
+  v.detail=pair[i]; v.returnTo=v.detail?':'+v.detail:''
+  render(v,null,0)
+ })
+}
+
+function render(v,focus,scroll){
+ const el=$('#'+v.id)
+ const caption=el.previousElementSibling
+ if(caption){
+  const captions={disk:'磁盘构成',cache:'外部缓存',docker:'Docker 资源',scope:'统计范围',ports:'监听端口',settings:'面板设置',mem:'内存趋势',cpu:'CPU 趋势',io:'读写趋势'}
+  const name=v.detail.startsWith('pid-')?'进程归属':captions[v.detail]||(v.id==='A'?'日常概览':'进程排查')
+  caption.innerHTML='<h2><b>'+v.id+'</b> '+name+(v.id==='A'&&!v.detail?'<small>推荐默认</small>':'')+'</h2>'
+  const scene=views[0].detail==='disk'||views[1].detail==='cache'?'storage':views[1].detail.startsWith('pid-')?'origin':'both'
+  document.querySelectorAll('[data-scene]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scene===scene)))
+ }
+ const offset=scroll??el.scrollTop
+ el.lang=opt.lang
+ el.innerHTML=v.detail?detail(v):top(v)+hero(v)+(v.id==='A'?storage(v)+processes(v):processes(v)+storage(v))
+ el.scrollTop=offset
+ const next=focus?el.querySelector(`[data-a="${focus}"]`):null
+ if(next){
+  next.focus({preventScroll:true})
+  const a=next.getBoundingClientRect(),b=el.getBoundingClientRect()
+  if(a.bottom>b.bottom)el.scrollTop+=a.bottom-b.bottom+4
+  if(a.top<b.top)el.scrollTop+=a.top-b.top-6
+ }
+}
+function sync(){
+ document.documentElement.style.setProperty('--rail',opt.width+'px')
+ document.documentElement.classList.toggle('light',opt.light)
+ document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===opt[b.dataset.opt])))
+ $('#phase').value=opt.phase
+ $('#theme').innerHTML=icon(opt.light?'moon':'sun')+(opt.light?'深色':'浅色')
+ $('#reset').innerHTML=icon('refresh')
+}
+function restart(){
+ views=[seed('A'),seed('B')]
+ sync()
+ views.forEach(v=>render(v,null,0))
+}
+$('#phase').onchange=e=>{opt.phase=e.target.value;restart()}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ if(b.dataset.scene){playScene(b.dataset.scene);return}
+ const {a,opt:key,v:value}=b.dataset
+ if(key){
+  if(key==='theme'){opt.light=!opt.light;sync();return}
+  if(key==='reset'){opt=defaults();restart();return}
+  if(opt[key]===value)return
+  opt[key]=value
+  if(key==='scope'){restart();return}
+  sync()
+  if(key==='lang')views.forEach(v=>render(v))
+  return
+ }
+ const el=b.closest('.panel')
+ const v=views.find(x=>x.id===el.id)
+ let focus=a,scroll=el.scrollTop
+ if(a.startsWith(':')){
+  v.offset=scroll;v.returnTo=a;v.detail=a.slice(1);focus='back';scroll=0
+ }else if(a==='back'){
+  v.detail='';focus=v.returnTo;scroll=v.offset
+ }else if(a==='pause')v.paused=!v.paused
+ else if(a==='all')v.all=!v.all
+ else if(a==='types'||a==='flat')v.group=a==='types'
+ else if(a.startsWith('sort-'))v.sort=a.slice(5)
+ else if(a.startsWith('group-')){
+  const kind=a.slice(6)
+  if(v.open.has(kind))v.open.delete(kind);else v.open.add(kind)
+ }else if(a==='fold')v.open=v.open.size?new Set():new Set(Object.keys(kinds()))
+ else if(a==='docker'){v.docker=true;focus='back'}
+ else if(a.startsWith('tile-')||a.startsWith('cat-')){const n=Number(a.split('-')[1]);v.pick=v.pick===n?undefined:n}
+ else if(a==='update')v.updated[v.detail]=true
+ else if(a.startsWith('lang-')){
+  opt.lang=a.slice(5);sync();views.filter(other=>v!==other).forEach(other=>render(other))
+ }
+ render(v,focus,scroll)
+})
+document.addEventListener('keydown',e=>{
+ const panel=e.target.closest('.panel')
+ if(panel&&e.key==='Escape')panel.querySelector('[data-a="back"]')?.click()
+})
+restart()
+
+</script>
+</body>
+</html>

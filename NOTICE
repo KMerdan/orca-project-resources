@@ -1,0 +1,10 @@
+Project Resources
+Copyright 2026 Project Resources contributors
+
+Project Resources is licensed under the Apache License, Version 2.0.
+See LICENSE for the full terms.
+
+This plugin includes code adapted from Worktree Load.
+Copyright (c) 2026 gaspardmoindrot. See third_party/Worktree-Load.LICENSE.
+
+See third_party/Rust.LICENSES for Rust dependency notices.

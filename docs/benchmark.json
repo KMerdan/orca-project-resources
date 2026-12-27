@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-27T07:37:05.041Z",
+  "arch": "arm64",
+  "node": "v23.11.1",
+  "platform": "darwin",
+  "projects": 8,
+  "roots": 58,
+  "processes": 842,
+  "matched": 40,
+  "skipped": 0,
+  "indexMs": 7.66,
+  "firstMs": 9.888,
+  "request": "resources.current",
+  "probeProfile": {
+    "frames": 32,
+    "groupedFrameBytes": 11517,
+    "peakRSS": 2424832,
+    "peakFootprint": 1671600,
+    "burstCpuMsPerFrame": 1.25
+  },
+  "nativeWithSpawnAndParse": {
+    "n": 12,
+    "medianMs": 3.342,
+    "p95Ms": 4.34,
+    "maxMs": 4.34
+  },
+  "workerWithJSON": {
+    "n": 12,
+    "medianMs": 4.35,
+    "p95Ms": 15.916,
+    "maxMs": 15.916
+  },
+  "interval": 2000,
+  "nodeParentCPUmsPerSample": 5.412,
+  "nodeParentCPUPercentOfOneCore": 0.269,
+  "processRSS": 58425344,
+  "processHeapUsed": 8101344,
+  "maxFrame": 842,
+  "ownDisk": {
+    "diskMs": 18.229,
+    "files": 523,
+    "errors": 0
+  },
+  "probeBytes": 417920,
+  "archiveBytes": 254209,
+  "files": 21,
+  "unpackedBytes": 560214
+}

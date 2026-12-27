@@ -1,0 +1,24 @@
+[package]
+name = "project-resources-probe"
+version = "0.8.0"
+license = "Apache-2.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+
+[[bin]]
+name = "probe"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2.191"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = "z"
+codegen-units = 1
+lto = "fat"
+strip = "symbols"
+panic = "abort"
+overflow-checks = true

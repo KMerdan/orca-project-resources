@@ -1,0 +1,61 @@
+{
+  "manifestVersion": 2,
+  "id": "project-resources",
+  "name": "Project Resources",
+  "version": "0.8.0",
+  "license": "Apache-2.0",
+  "repository": "https://github.com/KMerdan/orca-project-resources",
+  "description": "See which processes use CPU and memory in your Orca workspace. Check disk usage, shared caches and Docker before cleaning up.",
+  "icon": "images/icon.png",
+  "cover": {
+    "path": "images/cover.png",
+    "alt": "Project Resources in Orca showing a terminal session’s memory by process type, CPU history and workspace storage."
+  },
+  "screenshots": [
+    {
+      "path": "images/session.png",
+      "alt": "A terminal session using 1.8 GiB across nine processes, with three MCP servers expanded in the grouped view.",
+      "caption": "Compare the memory used by agents, dev servers and builds, then expand a group to find the process."
+    },
+    {
+      "path": "images/storage.png",
+      "alt": "A 13 GiB workspace, 10 GiB of external cache with 4 GiB shared, and Docker build cache entries marked in use or shared.",
+      "caption": "See which files are in the checkout and which caches other workspaces also use."
+    },
+    {
+      "path": "images/activity.png",
+      "alt": "One minute of CPU history alongside a snapshot of esbuild and its inferred link to the workspace.",
+      "caption": "Check a CPU spike and see how a process was linked to the workspace."
+    },
+    {
+      "path": "images/japanese.png",
+      "alt": "The Japanese sidebar in the light theme, with grouped processes and a shared Python dependency cache.",
+      "caption": "Switch between English and Japanese in the sidebar."
+    }
+  ],
+  "engines": { "orca": ">=1.4.323" },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/main.ts",
+  "contributes": {
+    "panels": [
+      { "id": "project-resources", "title": "Session Resources", "icon": "activity", "entry": "src/panel.html", "ui": "html", "whenHidden": "close" }
+    ],
+    "statusBarItems": [
+      { "id": "workspace-disk", "icon": "database", "text": "Disk", "tooltip": "Current workspace disk usage" }
+    ],
+    "events": [{ "on": "workspace.changed" },{ "on": "workspace.removed" },{ "on": "workspace.created" }],
+    "mcpServers": [
+      { "name": "project-resources", "command": "/bin/sh", "args": ["-c","s=\"$HOME/Library/Caches/project-resources/agent.sock\"; for i in 1 2 3 4 5 6 7 8; do [ -S \"$s\" ] && break; /bin/sleep 0.25; done; exec /usr/bin/nc -U \"$s\""] }
+    ],
+    "settings": [
+      { "key": "background", "title": "Background measurements / バックグラウンド計測", "type": "string", "default": "active", "enum": ["active","off"], "enumLabels": ["Active workspace / 現在のワークスペース","Sidebar only / サイドバーのみ"] },
+      { "key": "agentAccess", "title": "Share disk snapshots with local agents / ローカルエージェントに使用量を共有", "type": "boolean", "default": true, "description": "Allows clients running as you to read measured workspace paths, storage and shared cache estimates through a private local socket. 同じユーザーのアプリがワークスペースのパスと使用量を読み取れます。" },
+      { "key": "language", "title": "Language / 言語", "type": "string", "default": "en", "enum": ["en","ja"], "enumLabels": ["English","日本語"] },
+      { "key": "bindings", "title": "Extra paths / 追加パス", "type": "string", "description": "Map external directories to existing Orca projects in JSON. 外部ディレクトリと既存プロジェクトの対応を JSON で指定します。" },
+      { "key": "modelBindings", "title": "Model links / モデルの関連付け", "type": "string", "description": "Map each cache path and model ID to an array of workspace paths in JSON. キャッシュパスとモデル ID に対応するワークスペースのパスを JSON 配列で指定します。" },
+      { "key": "dockerBindings", "title": "Docker links / Docker の関連付け", "type": "string", "description": "Map each prefixed Docker resource ID to an array of workspace paths in JSON. 種類を示す接頭辞付きの Docker ID に対応するパスを JSON 配列で指定します。" }
+    ]
+  },
+  "capabilities": [{ "kind": "workspace:read" }, { "kind": "agent:read" }, { "kind": "settings:own" }]
+}

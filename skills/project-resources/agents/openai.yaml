@@ -1,0 +1,4 @@
+interface:
+  display_name: "Project Resources"
+  short_description: "Check Orca disk snapshots before scanning"
+  default_prompt: "Use $project-resources to find disk cleanup candidates from Orca’s latest saved measurements."

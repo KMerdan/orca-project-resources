@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n>Session Resources</title>
+  <link rel="stylesheet" href="./panel.css">
+</head>
+<body>
+  <header>
+    <div class="line">
+      <svg viewBox="0 0 20 20" class="cube" aria-hidden="true"><path d="M2.5 6 10 2l7.5 4v8L10 18l-7.5-4z M2.5 6l7.5 4 7.5-4 M10 10v8"/></svg>
+      <h1 id="workspace"></h1><span id="branch" class="muted"></span><span class="spacer"></span>
+      <button id="pause" title="Pause sampling" aria-label="Pause sampling">
+        <span class="pulse"></span><span id="state" role="status">Connecting</span>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5v10M13 5v10" stroke-width="2"/></svg>
+      </button>
+      <button class="icon" id="refresh" title="Check current session" aria-label="Check current session">
+        <svg viewBox="0 0 20 20"><path d="M16 9a6 6 0 1 0-.7 4M16 4v5h-5"/></svg>
+      </button>
+      <button class="icon" id="options" title="Panel options" aria-label="Panel options" aria-controls="prefs" aria-expanded="false">
+        <svg viewBox="0 0 20 20"><path stroke-width="2.8" d="M4 10h.1M10 10h.1M16 10h.1"/></svg>
+      </button>
+    </div>
+    <div id="prefs" hidden>
+      <label class="line"><span data-i18n>Language</span><span class="spacer"></span>
+        <select id="language" aria-label="Language / 言語">
+          <option value="en" lang="en">English</option><option value="ja" lang="ja">日本語</option>
+        </select>
+      </label>
+      <button hidden id="export" data-i18n>Export JSON with workspace path</button>
+    </div>
+    <div id="error" role="alert" hidden></div>
+  </header>
+  <div id="empty" role="status">Reading workspace…</div>
+  <main hidden id="current">
+    <div id="overview">
+      <div class="line scopeLine">
+        <button id="why" data-page="scope"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="scopeIcon"/></svg><span id="scope"></span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5m0-8v.2"/></svg>
+        </button>
+        <span class="spacer"></span><time id="time" class="muted"></time>
+      </div>
+      <div id="summary">
+        <button class="ring" id="ring" hidden><span></span><strong></strong><small></small></button>
+        <button class="metric" id="viewMemory" data-page="memory" aria-controls="detail">
+          <span data-i18n>Memory</span><strong id="memory">—</strong>
+          <svg class="trend" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path class="under"/><path id="mTrend"/></svg>
+        </button>
+        <button class="metric" id="viewCpu" data-page="cpu" aria-controls="detail">
+          <span>CPU</span><strong id="cpu">—</strong>
+          <svg class="trend" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path class="under"/><path id="cTrend"/></svg>
+        </button>
+        <button class="metric" id="viewIO" data-page="io" aria-controls="detail">
+          <span data-i18n>Disk I/O / s</span><strong id="io">—</strong>
+          <svg class="trend" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path class="under"/><path id="iTrend"/></svg>
+        </button>
+      </div>
+      <section id="storage">
+        <div class="line sectionTitle"><h2 data-i18n>Workspace storage</h2><span class="spacer"></span>
+          <span class="line muted"><svg viewBox="0 0 20 20"><circle cx="7" cy="6" r="3"/><path d="M1.5 16q0-5 5.5-5t5.5 5m0-13a3 3 0 0 1 0 6m1.5 2q4 .5 4 5"/></svg><span data-i18n>Shared</span></span>
+        </div>
+        <nav aria-label="Shared workspace resources">
+        <button id="disk" data-page="disk" class="strip">
+          <span class="line"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 12l2.5-8h11l2.5 8v3.5H2zM2 11h16m-4 2.2h1"/></svg><span data-i18n>On disk</span><time class="age" id="diskAge"></time><span class="spacer"></span><strong id="diskValue">—</strong><i class="arrow"></i></span>
+          <span id="diskBar" class="bar" hidden><i></i></span>
+          <span class="legend" id="diskLegend" hidden><span></span><span></span></span>
+        </button>
+        <button id="cache" data-page="cache" class="strip">
+          <span class="line"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6l8-4 8 4-8 4zM2 10l8 4 8-4M2 14l8 4 8-4"/></svg><span data-i18n>External cache</span><time class="age" id="cacheAge"></time><span class="spacer"></span><strong id="cacheValue">—</strong><i class="arrow"></i></span>
+          <span id="cacheBar" class="bar" hidden><i></i></span>
+          <span class="legend" id="cacheLegend" hidden><span></span><span></span></span>
+        </button>
+          <button id="docker" data-page="docker" class="strip">
+            <span class="line"><svg viewBox="0 0 20 20"><path d="M2 7h16v10H2zM5 7V3h10v4M7 7v10m6-10v10"/></svg>Docker<span class="spacer"></span><strong id="dockerValue">On demand</strong><i class="arrow"></i></span>
+          </button>
+        </nav>
+        <p id="scanWarning" class="warn"></p>
+      </section>
+      <section id="processes">
+        <div class="line sectionTitle">
+          <h2 id="processTitle">Processes</h2><span class="spacer"></span>
+          <div id="layout"><button id="flat" data-i18n aria-pressed="true">List</button><button id="types" data-i18n aria-pressed="false">By type</button></div>
+        </div>
+        <div id="columns" class="process">
+          <span id="nameLabel"></span><button id="byMemory" aria-pressed="true">Memory ↓</button>
+          <button id="byCpu" aria-pressed="false">CPU</button>
+        </div>
+        <div id="tasks"></div>
+        <div class="line bottom">
+          <button id="more" hidden>Show more</button><span class="spacer"></span>
+          <button id="ports" data-i18n>TCP ports</button>
+        </div>
+        <div id="portData" class="muted" aria-live="polite"></div>
+        <p id="quality" class="muted"></p>
+      </section>
+    </div>
+    <div id="detail" hidden>
+      <div class="line toolbar"><button id="back"><i class="arrow"></i><span data-i18n>Back</span></button><span class="spacer"></span><span class="muted" id="detailScope"></span></div>
+      <h2 id="detailTitle"></h2>
+      <div id="explanation"></div>
+      <div id="resource" hidden>
+      <div class="line snapshot">
+        <span id="updated" class="muted"></span><span class="spacer"></span>
+        <button class="action" id="measure">Refresh</button>
+        <button class="action" hidden id="readCache">Refresh</button>
+        <button class="action" hidden id="readDocker">Read Docker</button>
+      </div>
+      <p id="notice" class="warn" role="status"></p>
+      <div id="diskData"></div>
+      <div id="cacheData" hidden></div>
+      <div id="dockerData" hidden></div>
+      </div>
+    </div>
+    <div class="line" hidden id="job"><span id="progress" role="status"></span><button id="cancel" data-i18n>Cancel</button></div>
+    <footer>
+      <details><summary data-i18n>How usage is measured</summary>
+        <p data-i18n>Memory sums process footprints. One full CPU core is 100%. Short-lived processes may be missed. A dash means no reading yet.</p>
+        <p data-i18n>Workspace totals can include other sessions. Allocated space can count clones and hard links twice. APFS private bytes do not predict cleanup savings.</p>
+        <p data-i18n>While visible, disk updates every 5 minutes and cache every 15 minutes. Slow scans extend the interval. Pausing also stops automatic scans.</p>
+        <div class="path" id="path"></div>
+      </details>
+    </footer>
+  </main>
+  <script type="module" src="./panel.ts"></script>
+</body>
+</html>

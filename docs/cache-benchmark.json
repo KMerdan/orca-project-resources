@@ -1,0 +1,67 @@
+{
+  "scope": "current",
+  "projects": 8,
+  "roots": 58,
+  "builds": 0,
+  "buildBytes": null,
+  "inUse": 0,
+  "shared": 0,
+  "buildsWithProject": 0,
+  "dockerWarnings": 1,
+  "at": 1798357056928,
+  "files": 1463,
+  "stores": 5,
+  "allocated": 663281664,
+  "exclusive": 623206400,
+  "partial": false,
+  "warnings": [
+    "部分缓存引用未能核实，关联结果可能不完整。"
+  ],
+  "matched": {
+    "projects": 1,
+    "units": 7,
+    "allocated": 663281664,
+    "exclusive": 623206400,
+    "sharedAllocation": 48259072
+  },
+  "requests": 53,
+  "ms": 28081,
+  "maxMs": 1295,
+  "groups": {
+    "Playwright": {
+      "units": 3,
+      "linkedToProjects": 3,
+      "allocated": 600059904,
+      "exclusive": 600059904,
+      "linkedAllocation": 600059904
+    },
+    "pnpm": {
+      "units": 1,
+      "linkedToProjects": 1,
+      "allocated": 39841792,
+      "exclusive": 0,
+      "linkedAllocation": 39841792
+    },
+    "Cargo 注册表": {
+      "units": 1,
+      "linkedToProjects": 1,
+      "allocated": 14962688,
+      "exclusive": 14962688,
+      "linkedAllocation": 14962688
+    },
+    "npm": {
+      "units": 1,
+      "linkedToProjects": 1,
+      "allocated": 8183808,
+      "exclusive": 8183808,
+      "linkedAllocation": 8183808
+    },
+    "Bun": {
+      "units": 1,
+      "linkedToProjects": 1,
+      "allocated": 233472,
+      "exclusive": 0,
+      "linkedAllocation": 233472
+    }
+  }
+}

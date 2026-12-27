@@ -1,0 +1,30 @@
+#!/bin/sh
+# macOS client for the Project Resources worker. No network, scans or cleanup actions.
+set -eu
+usage() { echo 'Usage: project-resources cleanup [--workspace ABSOLUTE_PATH | --all] [--json]'; }
+case ${1-} in
+  --help|-h) usage; exit 0 ;;
+  cleanup) shift ;;
+  *) usage >&2; exit 2 ;;
+esac
+target=
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --all) [ -z "$target" ] || exit 2; target=all ;;
+    --workspace) [ -z "$target" ] && [ "$#" -gt 1 ] || exit 2; shift
+      case "$1" in /*) target=$1 ;; *) usage >&2; exit 2 ;; esac ;;
+    --json) ;;
+    *) usage >&2; exit 2 ;;
+  esac
+  shift
+done
+[ -n "$target" ] || target=$(pwd -P)
+case "$target" in *'
+'*) exit 2 ;; esac
+endpoint="$HOME/Library/Caches/project-resources/agent.sock"
+if [ -S "$endpoint" ] && reply=$(printf 'cleanup %s\n' "$target" | /usr/bin/nc -w 3 -U "$endpoint" 2>/dev/null) && [ -n "$reply" ]; then
+  printf '%s\n' "$reply"
+else
+  printf '%s\n' '{"source":"project-resources","status":"offline","scanStarted":false}'
+  exit 1
+fi

@@ -1,0 +1,8 @@
+.orca/
+.build/
+bin/
+dist/
+node_modules/
+src/native-id.ts
+.DS_Store
+native/target/

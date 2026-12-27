@@ -1,0 +1,180 @@
+{
+  "projects": 8,
+  "roots": 55,
+  "builds": 759,
+  "buildBytes": 22011575384,
+  "inUse": 0,
+  "shared": 55,
+  "buildsWithProject": 0,
+  "dockerWarnings": 1,
+  "at": 1798352018535,
+  "warnings": [
+    "项目引用仅核对部分文件",
+    "达到项目引用读取预算，未确认的缓存保持独立",
+    "pnpm 文件较多，优先关联较大的文件"
+  ],
+  "stores": 26,
+  "files": 1252735,
+  "allocated": 85010579456,
+  "exclusive": 22811529216,
+  "partial": false,
+  "matched": {
+    "projects": 7,
+    "units": 83,
+    "allocated": 4206850048,
+    "exclusive": 1489743872,
+    "sharedAllocation": 571805696
+  },
+  "requests": 50,
+  "ms": 24145,
+  "maxMs": 1275,
+  "groups": {
+    "pnpm": {
+      "units": 23,
+      "linkedToProjects": 21,
+      "allocated": 8109019136,
+      "exclusive": 934739968,
+      "linkedAllocation": 2494533632
+    },
+    "Cargo 注册表": {
+      "units": 9,
+      "linkedToProjects": 8,
+      "allocated": 1721536512,
+      "exclusive": 1721417728,
+      "linkedAllocation": 730529792
+    },
+    "Playwright": {
+      "units": 4,
+      "linkedToProjects": 3,
+      "allocated": 2326413312,
+      "exclusive": 2326413312,
+      "linkedAllocation": 600059904
+    },
+    "Electron": {
+      "units": 1,
+      "linkedToProjects": 1,
+      "allocated": 130772992,
+      "exclusive": 130772992,
+      "linkedAllocation": 130772992
+    },
+    "npm": {
+      "units": 29,
+      "linkedToProjects": 28,
+      "allocated": 615686144,
+      "exclusive": 60305408,
+      "linkedAllocation": 97320960
+    },
+    "uv": {
+      "units": 2,
+      "linkedToProjects": 1,
+      "allocated": 58371698688,
+      "exclusive": 4221779968,
+      "linkedAllocation": 38367232
+    },
+    "Bun": {
+      "units": 22,
+      "linkedToProjects": 21,
+      "allocated": 247558144,
+      "exclusive": 9011200,
+      "linkedAllocation": 115265536
+    },
+    "Ollama": {
+      "units": 3,
+      "linkedToProjects": 0,
+      "allocated": 8053813248,
+      "exclusive": 8053813248,
+      "linkedAllocation": 0
+    },
+    "Hugging Face": {
+      "units": 6,
+      "linkedToProjects": 0,
+      "allocated": 2117799936,
+      "exclusive": 2117799936,
+      "linkedAllocation": 0
+    },
+    "Go 构建": {
+      "units": 1,
+      "linkedToProjects": 0,
+      "allocated": 1184030720,
+      "exclusive": 1184030720,
+      "linkedAllocation": 0
+    },
+    "Go 模块": {
+      "units": 1,
+      "linkedToProjects": 0,
+      "allocated": 668147712,
+      "exclusive": 668147712,
+      "linkedAllocation": 0
+    },
+    "npx": {
+      "units": 1,
+      "linkedToProjects": 0,
+      "allocated": 479260672,
+      "exclusive": 398454784,
+      "linkedAllocation": 0
+    },
+    "Xcode DerivedData": {
+      "units": 1,
+      "linkedToProjects": 0,
+      "allocated": 370630656,
+      "exclusive": 370630656,
+      "linkedAllocation": 0
+    },
+    "Homebrew 下载": {
+      "units": 1,
+      "linkedToProjects": 0,
+      "allocated": 177930240,
+      "exclusive": 177930240,
+      "linkedAllocation": 0
+    },
+    "pip": {
+      "units": 1,
+      "linkedToProjects": 0,
+      "allocated": 136830976,
+      "exclusive": 136830976,
+      "linkedAllocation": 0
+    },
+    "Playwright Go": {
+      "units": 1,
+      "linkedToProjects": 0,
+      "allocated": 133136384,
+      "exclusive": 133136384,
+      "linkedAllocation": 0
+    },
+    "electron-builder": {
+      "units": 1,
+      "linkedToProjects": 0,
+      "allocated": 118407168,
+      "exclusive": 118407168,
+      "linkedAllocation": 0
+    },
+    "SwiftPM": {
+      "units": 1,
+      "linkedToProjects": 0,
+      "allocated": 28057600,
+      "exclusive": 28057600,
+      "linkedAllocation": 0
+    },
+    "node": {
+      "units": 1,
+      "linkedToProjects": 0,
+      "allocated": 19841024,
+      "exclusive": 19841024,
+      "linkedAllocation": 0
+    },
+    "LM Studio": {
+      "units": 1,
+      "linkedToProjects": 0,
+      "allocated": 8192,
+      "exclusive": 8192,
+      "linkedAllocation": 0
+    },
+    "Hugging Face Xet": {
+      "units": 1,
+      "linkedToProjects": 0,
+      "allocated": 0,
+      "exclusive": 0,
+      "linkedAllocation": 0
+    }
+  }
+}
