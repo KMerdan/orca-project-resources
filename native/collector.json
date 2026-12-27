@@ -1,1 +1,14 @@
-null
+{
+  "version": "0.8.0",
+  "source": "fd09bc160c136bad09f1fe6866474788959cae88",
+  "targets": {
+    "darwin-arm64": {
+      "size": 435952,
+      "sha256": "1813d88d845d7640246fd83772bf7668787de71245e453415746bb17b6b0843e"
+    },
+    "darwin-x64": {
+      "size": 459040,
+      "sha256": "2e8705aff383d7d69456f81fbbba1d126a969bbb42dff1647ca9b4fcaeb70b9e"
+    }
+  }
+}
