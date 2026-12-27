@@ -96,7 +96,9 @@ Worker 按已核实的工作树路径保留最多 8 份磁盘与外部缓存的�
 
 ## 构建与完整性
 
-Rust 采用 Cargo.lock、体积优化、单代码生成单元、LTO 和溢出检查。直接依赖为 libc、serde、serde_json。`build.rs` 只在构建时用 Clang 和本机 SDK 编译一个临时 C 程序，读取 Darwin 套接字布局及常量。该程序不打入运行包。需要在目标 Mac 上原生编译。
+Rust 采用 Cargo.lock、体积优化、单代码生成单元、LTO 和溢出检查。直接依赖为 libc、serde、serde_json。`build.rs` 只在构建时用 Clang 和本机 SDK 编译一个临时 C 程序，读取 Darwin 套接字布局及常量。该程序不打入运行包。GitHub Actions 默认在 Apple 芯片和 Intel 的 macOS 环境中分别构建和验证。Apple 芯片的运行器不足时，可用 Intel Mac 交叉编译。Clang 按目标架构检查所有常量和偏移，发布前还需在 Apple 芯片的 Mac 实测该文件，并提交实测文件的 SHA-256。
+
+Git 版首次采集时，Worker 通过 macOS 内核版本、CPU 架构和 Rosetta 转译标记选择构建。读取插件提交中的 [collector.json](../native/collector.json)，只下载对应提交的单个 GitHub Release 文件，验证大小、SHA-256、Mach-O 架构及签名后存入当前用户缓存。相同版本离线复用。详见[发布流程](collectors.md)。
 
 原生可执行文件采用本机临时签名。Worker 在每次启动前检查文件类型、权限、大小和编译时固定的 SHA-256。包内按固定清单收录运行文件与依赖许可。外部 SHA256SUMS 包含压缩包和逐文件摘要。临时签名与同包摘要可用于一致性检查，无法证明发布者身份。构建时间戳可能改变归档摘要。
 

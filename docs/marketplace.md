@@ -14,11 +14,11 @@ Running low on disk space? Open the storage map to compare dependencies, build o
 
 Ask your agent to review the same disk readings through MCP, or query them with the included CLI. Both show the age and coverage of existing measurements. The plugin never deletes files, prunes Docker or stops processes.
 
-**Compatibility** — Orca Desktop 1.4.323 or later on Apple silicon Macs running macOS 13 or later. Local workspaces only. English by default, with Japanese available in **… → Language**. Docker is optional.
+**Compatibility** — Orca Desktop 1.4.323 or later on Apple silicon and Intel Macs running macOS 13 or later. Local workspaces only. English by default, with Japanese available in **… → Language**. Docker is optional.
 
 **Access** — The trusted worker runs with the user’s account permissions. It measures the active workspace in the background. A local socket lets processes running as the same user read workspace paths and usage estimates. Both settings can be turned off independently. [Details and controls](../README.md#privacy-and-controls)
 
-**Current install method** — Build locally and install the generated folder. The [installation guide](../README.md#install) lists the tools required for this preview.
+**GitHub preview** — After approval, the worker automatically selects the macOS collector for this Mac on first use. It downloads the pinned build from GitHub Releases and caches it for offline use. The preview binaries have ad hoc signatures and lack Apple notarization. [Installation guide](../README.md#install)
 
 **License** — [Apache License, Version 2.0](../LICENSE) (`Apache-2.0`). Copyright 2026 Project Resources contributors. See [NOTICE](../NOTICE) for credits.
 
@@ -43,8 +43,9 @@ The [gallery renderer](../scripts/gallery.mjs) runs the actual sidebar against f
 
 ## Before publishing
 
-**Resolve native delivery first.** The [community directory](https://orca.dev/plugins/add) excludes native executables, archives and symlinks from a release repository. The Rust collector and its generated integrity check are local build outputs. Installing this source tree directly from Git would leave them out. Keep the preview on the local build path until a directory-compatible installation works on a clean Mac. Do not advertise a one-click install yet.
+The [community directory](https://orca.dev/plugins/add) excludes native executables, archives and symlinks from the tagged Git tree. Our [delivery workflow](collectors.md) keeps executables in separate GitHub Releases. Orca’s public rules do not explicitly approve downloading a collector at runtime. Verify eligibility with Orca before listing.
 
+- [ ] Confirm the separate collector distribution with Orca and test Apple Developer ID signing and notarization for the public release.
 - [x] Declare `Apache-2.0` in the plugin manifest and package the license, contributor credit and third-party notices.
 - [x] Link the manifest to [KMerdan/orca-project-resources](https://github.com/KMerdan/orca-project-resources). Orca derives the publisher from the repository owner under the [current manifest rules](https://github.com/stablyai/orca/blob/main/docs/reference/plugin-manifest.md).
 - [ ] Check the plugin ID for conflicts.

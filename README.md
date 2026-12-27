@@ -10,16 +10,21 @@ Project Resources follows the local workspace you select in Orca. It measures CP
 
 ## Install
 
-**Orca Desktop 1.4.323+ · Apple silicon · macOS 13+ · English and Japanese**
+**Orca Desktop 1.4.323+ · macOS 13+ · Apple silicon and Intel · English and Japanese**
 
-Build this preview locally with the Orca CLI, Xcode Command Line Tools, Rust 1.88+ and a recent Node.js with `stripTypeScriptTypes` (Node.js 24 recommended). Run these commands from the repository root.
+[Collector prerelease](https://github.com/KMerdan/orca-project-resources/releases) · [Installation tests on both Macs](docs/verification.md#github-collector-prerelease)
+
+Install the GitHub preview with the Orca CLI.
 
 ```sh
-make package
-orca plugin install "$PWD/dist/project-resources" --environment local --json
+orca plugin install KMerdan/orca-project-resources@main --environment local --json
 ```
 
-Use the **built folder** shown above. It includes the Rust collector and its integrity check. If Orca requests approval, review the [permissions](#privacy-and-controls) and follow the command Orca returns.
+Review the [permissions](#privacy-and-controls) and follow the approval command Orca returns. If you already have a local development copy, disable it before enabling the GitHub copy. Only one worker can own the local agent socket.
+
+On the first measurement, the worker detects your Mac’s processor, downloads the matching Rust collector from GitHub Releases, verifies it and caches it for offline use. You don’t need Rust, Xcode or a separate installer.
+
+**Preview signing.** The builds use ad hoc macOS signatures. The worker checks the [SHA-256 pinned in the plugin](native/collector.json), file size, CPU architecture and code signature. These builds lack Apple Developer ID signing and notarization. If macOS blocks a build, keep system protections enabled and use the [local build instructions](#build-and-verify).
 
 1. Select a local workspace in Orca. The **Disk** status item starts updating automatically.
 2. Open **Session Resources** in the right sidebar. Allow two samples for CPU and I/O rates to appear.
@@ -68,11 +73,11 @@ In **Settings → MCP servers → From plugins**, assign **project-resources** t
 
 > Use Project Resources to rank measured workspaces by space used by dependencies, build outputs and local caches. For the largest one, check for shared caches and stale readings. Leave all files in place.
 
-The `get_disk_cleanup_context` tool reads existing snapshots without starting a scan. You can query the same data from the checkout where you built the plugin.
+The `get_disk_cleanup_context` tool reads existing snapshots without starting a scan. From the repository root, you can query the same data with the included shell client.
 
 ```sh
-dist/project-resources/bin/project-resources cleanup --workspace "$PWD" --json
-dist/project-resources/bin/project-resources cleanup --all --json
+sh skills/project-resources/scripts/project-resources cleanup --workspace "$PWD" --json
+sh skills/project-resources/scripts/project-resources cleanup --all --json
 ```
 
 Replace `"$PWD"` with the absolute path of a registered workspace to inspect another checkout. `--all` ranks up to 20 measured workspaces and reports coverage gaps. Select a missing workspace in Orca to collect its first reading.
@@ -81,6 +86,7 @@ The optional [agent skill](skills/project-resources/SKILL.md) tells an agent to 
 
 ## Privacy and controls
 
+- **Collector download.** GitHub receives a request for one specific build when it is missing. The request contains no workspace paths, process names or measurements. The worker looks in `~/Library/Caches/project-resources` first. Upgrading to a different collector or clearing that cache requires a new download.
 - **Collection.** By default the worker measures the focused workspace while Orca is open, even with the panel closed. Disk updates about every five minutes and linked caches every fifteen. Slow scans increase the interval. Use **Refresh** to measure sooner or **Cancel** to skip a scan. A `~` on **Disk** marks an old or incomplete reading. Choose **Background measurements → Sidebar only** to limit collection, or pause sampling in the panel. The plugin queries Docker only on request.
 - **Agent access.** **Share disk snapshots with local agents** is on by default. Any process running as your macOS user can query paths and usage through the local socket. Agents can include those results in model requests. Turn sharing off to disconnect clients and disable both MCP and the CLI. Quitting Orca or disabling the plugin clears in-memory readings.
 - **Permissions.** Orca runs the trusted worker with your account’s access. It requests `workspace:read`, `agent:read` and `settings:own`. It reads process metadata and checks a limited set of lockfiles, configuration, source snippets, indexes and manifests for cache references. It skips chat history, terminal output, process environments and model weights.
@@ -105,7 +111,14 @@ The JSON export omits the process list. In schema 4, `workspace.cache` contains 
 
 ## Build and verify
 
-`make package` builds a self-contained runtime in `dist/project-resources` and a versioned arm64 archive in `dist/`. To verify both, run `(cd dist && shasum -a 256 -c SHA256SUMS)`. Cargo uses a temporary target directory unless you set `CARGO_TARGET_DIR`.
+For a local build with the collector included, use a Mac with Xcode Command Line Tools, Rust 1.88+, Node.js 24 and the Orca CLI. From the repository root, run
+
+```sh
+make package
+orca plugin install "$PWD/dist/project-resources" --environment local --json
+```
+
+This folder installation runs the bundled collector without downloading one. The build also creates an archive for your architecture in `dist/`. To verify both, run `(cd dist && shasum -a 256 -c SHA256SUMS)`. Cargo uses a temporary target directory unless you set `CARGO_TARGET_DIR`.
 
 For development, install the pinned test dependencies and provide Playwright Chromium or set `CHROME_PATH` to a local Chrome executable.
 
@@ -117,7 +130,7 @@ node scripts/panel-check.mjs
 make gallery
 ```
 
-[Verification](docs/verification.md) · [Architecture (中文)](docs/architecture.md) · [Marketplace materials](docs/marketplace.md)
+[Collector CI and releases](docs/collectors.md) · [Verification](docs/verification.md) · [Architecture (中文)](docs/architecture.md) · [Marketplace materials](docs/marketplace.md)
 
 ## License
 
